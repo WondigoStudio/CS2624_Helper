@@ -446,6 +446,20 @@ def init_db(target_url: str = None):
         )
         """
     )
+    # Each person's own edX (learn.astanait.edu.kz) session cookie — a short-lived
+    # substitute for logging in, used to read quiz deadlines off course pages.
+    # One row per person; see lms_edx.py / handlers/lmscookie.py.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS edx_cookies (
+            user_id BIGINT PRIMARY KEY,
+            cookie TEXT NOT NULL,
+            added_at TEXT NOT NULL,
+            last_sync TEXT,
+            error_notified INTEGER NOT NULL DEFAULT 0
+        )
+        """
+    )
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS chat_threads (
@@ -932,6 +946,58 @@ def set_lms_feed_result(user_id: int, ok: bool, error_notified: bool = None):
     conn.close()
 
 
+def save_edx_cookie(user_id: int, cookie: str):
+    conn = db()
+    conn.execute(
+        "INSERT INTO edx_cookies (user_id, cookie, added_at, last_sync, error_notified) VALUES (?, ?, ?, ?, 0) "
+        "ON CONFLICT(user_id) DO UPDATE SET cookie = excluded.cookie, error_notified = 0",
+        (user_id, cookie, now_kz().isoformat(), now_kz().isoformat()),
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_edx_cookie(user_id: int):
+    conn = db()
+    row = conn.execute("SELECT * FROM edx_cookies WHERE user_id = ?", (user_id,)).fetchone()
+    conn.close()
+    return row
+
+
+def list_edx_cookies():
+    conn = db()
+    rows = conn.execute("SELECT * FROM edx_cookies").fetchall()
+    conn.close()
+    return rows
+
+
+def delete_edx_cookie(user_id: int) -> bool:
+    conn = db()
+    cur = conn.execute("DELETE FROM edx_cookies WHERE user_id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+    return bool(cur.rowcount)
+
+
+def set_edx_cookie_result(user_id: int, ok: bool, error_notified: bool = None):
+    """Same idea as set_lms_feed_result: stamp last_sync on success;
+    error_notified remembers the person was already told the cookie died,
+    so they get that message once, not every sync."""
+    conn = db()
+    if ok:
+        conn.execute(
+            "UPDATE edx_cookies SET last_sync = ?, error_notified = 0 WHERE user_id = ?",
+            (now_kz().isoformat(), user_id),
+        )
+    elif error_notified is not None:
+        conn.execute(
+            "UPDATE edx_cookies SET error_notified = ? WHERE user_id = ?",
+            (1 if error_notified else 0, user_id),
+        )
+    conn.commit()
+    conn.close()
+
+
 def find_duplicate_task(subject: str, title: str, due_date: str, due_time):
     """An existing shared task that is the same assignment (same subject,
     title, date and time, ignoring case) — used so the same LMS deadline
@@ -1401,7 +1467,7 @@ def delete_birthday(birthday_id: int):
 # into the first backup, once a night into the second) — never run this
 # against SQLite or against DATABASE_URL itself as the target.
 _MIRROR_TABLES = [
-    "tasks", "task_attachments", "task_done", "lms_synced", "lms_feeds", "chats", "schedule", "room_photos", "actions",
+    "tasks", "task_attachments", "task_done", "lms_synced", "lms_feeds", "edx_cookies", "chats", "schedule", "room_photos", "actions",
     "schedule_allowed_users", "user_perms", "report_settings", "group_members", "report_chats",
     "reminders", "birthdays", "chat_threads", "grades", "anon_messages", "anon_blocks", "anon_optout", "group_settings", "group_roles", "group_flags", "bot_settings", "chat_send",
 ]
@@ -1446,6 +1512,9 @@ def export_all_tables() -> dict:
             if table == "lms_feeds":
                 for it in items:
                     it["url"] = "<скрыто>"
+            elif table == "edx_cookies":
+                for it in items:
+                    it["cookie"] = "<скрыто>"
             out[table] = items
     finally:
         conn.close()
@@ -1950,3 +2019,4 @@ def set_poll_enabled(chat_id: int, on: bool):
     )
     conn.commit()
     conn.close()
+
