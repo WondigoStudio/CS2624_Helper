@@ -15,6 +15,7 @@ from .config import DATABASE_URL_BACKUP2, DATABASE_URL_BACKUP3, SHARED_TASKS_ID,
 from .constants import SUBJECT_NAME, WEEKDAY_NAMES_FULL_RU
 from .handlers.weather import morning_weather_text
 from .lms_sync import sync_all_feeds
+from .lms_edx import sync_all_edx
 from .db import (
     all_chat_ids,
     chats_with_flag_off,
@@ -31,7 +32,9 @@ from .db import (
     get_tasks,
     init_db,
     list_known_users,
+    list_edx_cookies,
     list_lms_feeds,
+    set_edx_cookie_result,
     set_lms_feed_result,
     mark_reminder_fired,
     mark_task_deadline_notified,
@@ -437,6 +440,28 @@ async def sync_lms_job(context: ContextTypes.DEFAULT_TYPE):
             set_lms_feed_result(user_id, ok=False, error_notified=True)
 
 
+async def sync_edx_job(context: ContextTypes.DEFAULT_TYPE):
+    """Same idea as sync_lms_job, for edX session cookies (see lms_edx.py)."""
+    cookies = {c["user_id"]: c for c in await asyncio.to_thread(list_edx_cookies)}
+    if not cookies:
+        return
+    results = await asyncio.to_thread(sync_all_edx)
+    quiet = vacation.silent()
+    for user_id, report, error in results:
+        if error is None or quiet:
+            continue
+        if not cookies[user_id]["error_notified"]:
+            try:
+                await context.bot.send_message(
+                    chat_id=user_id,
+                    text=f"⚠️ Не получилось обновить дедлайны из edX: {error}.\n"
+                         "Пришли новую сессию командой /lmscookie.",
+                )
+            except Exception as e:
+                logger.warning("Could not notify %s about broken edX cookie: %s", user_id, e)
+            set_edx_cookie_result(user_id, ok=False, error_notified=True)
+
+
 TASK_DEADLINE_LEAD_MINUTES = 60
 
 
@@ -524,3 +549,4 @@ async def check_lesson_reminders(context: ContextTypes.DEFAULT_TYPE):
                 await context.bot.send_photo(chat_id=chat_id, **_topic(chat_id), photo=file_id, caption=caption)
         except Exception as e:
             logger.warning("Could not send room photo reminder to chat %s: %s", chat_id, e)
+
