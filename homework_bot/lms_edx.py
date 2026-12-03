@@ -1,0 +1,213 @@
+"""Reads quiz deadlines off the Open edX course portal (learn.astanait.edu.kz)
+using a copy of the person's own browser session cookie, since (unlike Moodle)
+it has no personal calendar-export link to connect.
+
+Each person connects their cookie once with /lmscookie — exactly the same
+idea as /lms, just a different kind of credential. The cookie is a session,
+not a password: it will eventually stop working (the person logs out
+elsewhere, or it simply expires), at which point the next sync fails and
+they're asked to send a fresh one.
+
+What this reads: the course home page already lists every quiz right in its
+outline, each with its own due date printed as text (no separate API call
+needed) — e.g. "Graded Quiz 1 — до 26 нояб. 2026 г. 01:00 +06". This module
+scrapes exactly that, course by course, and hands the results to
+lms_sync.apply_events(), the same function that files Moodle's calendar
+events into the shared task list — so dedup, signatures and subject
+matching all work identically for both sources.
+"""
+
+import re
+from datetime import datetime, timedelta, timezone
+
+from .config import EDX_HOST, TIMEZONE, logger, requests
+from .db import (
+    delete_edx_cookie,
+    get_edx_cookie,
+    list_edx_cookies,
+    save_edx_cookie,
+    set_edx_cookie_result,
+)
+from .lms_sync import apply_events, subject_for
+
+_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+    ),
+    "Accept-Language": "ru,en;q=0.8",
+}
+
+_MONTHS = {
+    "янв": 1, "фев": 2, "мар": 3, "апр": 4, "мая": 5, "июн": 6,
+    "июл": 7, "авг": 8, "сен": 9, "окт": 10, "ноя": 11, "дек": 12,
+}
+# "до 26 нояб. 2026 г. 01:00 +06" / "до 3 мая 2027 г., 14:30 +05"
+_DUE_RE = re.compile(
+    r"до\s+(\d{1,2})\s+([а-яёА-ЯЁ]+)\.?\s+(\d{4})\s*г\.?,?\s*(\d{1,2}):(\d{2})\s*([+-]\d{1,2})",
+)
+_LI_RE = re.compile(r'<li class="subsection[^"]*".*?</li>', re.DOTALL)
+_HREF_RE = re.compile(r'<a[^>]+href="([^"]+)"')
+_TITLE_RE = re.compile(r'<h4[^>]*class="subsection-title"[^>]*>(.*?)</h4>', re.DOTALL)
+_SUBTITLE_RE = re.compile(r'<span[^>]*class="subtitle"[^>]*>(.*?)</span>', re.DOTALL)
+_BLOCK_ID_RE = re.compile(r"block@([0-9a-f]+)")
+_TAG_RE = re.compile(r"<[^>]+>")
+_COURSE_ITEM_RE = re.compile(r'<li class="course-item">.*?</li>', re.DOTALL)
+_COURSE_H3_LINK_RE = re.compile(r'<h3[^>]*>\s*<a[^>]+href="(/courses/[^"]+/course/)"[^>]*>([^<]+)</a>', re.DOTALL)
+
+
+def _clean_text(html_fragment: str) -> str:
+    return re.sub(r"\s+", " ", _TAG_RE.sub("", html_fragment)).strip()
+
+
+def parse_due_ru(text: str):
+    """"до 26 нояб. 2026 г. 01:00 +06" -> aware datetime in the bot's
+    timezone, or None if the subtitle has no due date in it (ungraded /
+    already past the point of showing one, etc.)."""
+    m = _DUE_RE.search(text)
+    if not m:
+        return None
+    day, month_word, year, hh, mm, offset = m.groups()
+    month = _MONTHS.get(month_word.lower()[:3])
+    if month is None:
+        return None
+    try:
+        naive = datetime(int(year), month, int(day), int(hh), int(mm))
+    except ValueError:
+        return None
+    tz = timezone(timedelta(hours=int(offset)))
+    return naive.replace(tzinfo=tz).astimezone(TIMEZONE)
+
+
+def _cookie_session(cookie_header: str):
+    s = requests.Session()
+    for part in cookie_header.split(";"):
+        part = part.strip()
+        if "=" in part:
+            k, v = part.split("=", 1)
+            s.cookies.set(k.strip(), v.strip(), domain=EDX_HOST)
+    s.headers.update(_HEADERS)
+    return s
+
+
+def looks_like_cookie(raw: str) -> bool:
+    return bool(raw and "=" in raw and "MoodleSession" not in raw and len(raw) < 8000)
+
+
+def _get(session, path: str):
+    resp = session.get(f"https://{EDX_HOST}{path}", timeout=25, allow_redirects=True)
+    if "login" in resp.url.lower() or 'name="password"' in resp.text[:6000]:
+        raise RuntimeError(
+            "Кука устарела — edX отправил на страницу входа. Залогинься заново на "
+            f"{EDX_HOST} и пришли куку ещё раз через /lmscookie."
+        )
+    if resp.status_code != 200:
+        raise RuntimeError(f"edX ответил кодом {resp.status_code} на {path}")
+    return resp.text
+
+
+def list_courses(session):
+    """[(course_id, course_path, name), ...] from the dashboard."""
+    html = _get(session, "/dashboard")
+    out = []
+    for item_html in _COURSE_ITEM_RE.findall(html):
+        m = _COURSE_H3_LINK_RE.search(item_html)
+        if not m:
+            continue
+        path, name = m.groups()
+        course_id = path[len("/courses/"):-len("/course/")]
+        out.append((course_id, path, _clean_text(name)))
+    return out
+
+
+def course_events(session, course_id: str, course_path: str, course_name: str):
+    """Event dicts shaped for lms_sync.apply_events() — one per quiz/graded
+    item on this course's outline page that has a visible due date."""
+    html = _get(session, course_path)
+    events = []
+    for li_html in _LI_RE.findall(html):
+        title_m = _TITLE_RE.search(li_html)
+        subtitle_m = _SUBTITLE_RE.search(li_html)
+        if not title_m or not subtitle_m:
+            continue
+        due = parse_due_ru(_clean_text(subtitle_m.group(1)))
+        if due is None:
+            continue
+        title = _clean_text(title_m.group(1))
+        href_m = _HREF_RE.search(li_html)
+        block_m = _BLOCK_ID_RE.search(href_m.group(1)) if href_m else None
+        block_id = block_m.group(1) if block_m else title
+        events.append({
+            "uid": f"edx:{course_id}:{block_id}",
+            "summary": f"{title} is due",
+            "start": due,
+            "all_day": False,
+            "categories": course_name,
+            "description": f"{course_name} (edX)",
+        })
+    return events
+
+
+def fetch_all_events(cookie_header: str):
+    """Blocking. Every course on the dashboard, every quiz with a due date."""
+    session = _cookie_session(cookie_header)
+    courses = list_courses(session)
+    if not courses:
+        raise RuntimeError("Залогинен, но на дашборде edX не видно ни одного курса.")
+    events, unmapped_courses = [], []
+    for course_id, course_path, course_name in courses:
+        events += course_events(session, course_id, course_path, course_name)
+        if subject_for(course_name) is None and course_name not in unmapped_courses:
+            unmapped_courses.append(course_name)
+    return events, unmapped_courses
+
+
+def sync_edx(user_id: int) -> dict:
+    """Blocking (HTTP + DB) — run via asyncio.to_thread."""
+    row = get_edx_cookie(user_id)
+    if row is None:
+        raise RuntimeError("кука edX не подключена — /lmscookie")
+    events, unmapped_courses = fetch_all_events(row["cookie"])
+    report = apply_events(events)
+    for name in unmapped_courses:
+        if name not in report["unknown_subject"]:
+            report["unknown_subject"].append(f"весь курс «{name}»")
+    logger.info(
+        "edX sync: %s courses, %s events, %s added, %s updated",
+        len({e["categories"] for e in events}), report["events"], len(report["added"]), len(report["updated"]),
+    )
+    return report
+
+
+def sync_all_edx() -> list:
+    """[(user_id, report_or_None, error_or_None), ...] for every connected cookie."""
+    results = []
+    for row in list_edx_cookies():
+        user_id = row["user_id"]
+        try:
+            report = sync_edx(user_id)
+            set_edx_cookie_result(user_id, ok=True)
+            results.append((user_id, report, None))
+        except Exception as e:
+            logger.warning("edX sync failed for user %s: %s", user_id, e)
+            set_edx_cookie_result(user_id, ok=False)
+            results.append((user_id, None, str(e)))
+    return results
+
+
+def connect_cookie(user_id: int, cookie_header: str) -> dict:
+    """Validates by actually syncing once, then stores it. Raises on failure
+    (nothing is saved if the cookie doesn't work)."""
+    events, unmapped_courses = fetch_all_events(cookie_header)
+    report = apply_events(events)
+    for name in unmapped_courses:
+        if name not in report["unknown_subject"]:
+            report["unknown_subject"].append(f"весь курс «{name}»")
+    save_edx_cookie(user_id, cookie_header)
+    set_edx_cookie_result(user_id, ok=True)
+    return report
+
+
+def disconnect_cookie(user_id: int) -> bool:
+    return delete_edx_cookie(user_id)
+
