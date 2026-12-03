@@ -44,6 +44,7 @@ from .states import (
     BDAY_DATE,
     BDAY_IMPORT,
     LMS_URL,
+    EDX_COOKIE,
     BDAY_TARGET,
     CHOOSING_SUBJECT,
     CHOOSING_TARGET_USER,
@@ -91,6 +92,13 @@ from .handlers.gpa import gpa_callback, gpa_text, risk_cmd
 from .handlers.menu import gpa_reset_handler, gpa_section_cmd, hide_menu, menu_cmd, menu_handler
 from .handlers.weather import weather_cmd
 from .handlers.lms import lms_cancel, lms_file_received, lms_start, lms_url_typed, lmsoff_cmd, lmssync_cmd
+from .handlers.lmscookie import (
+    lmscookie_cancel,
+    lmscookie_start,
+    lmscookie_typed,
+    lmscookieoff_cmd,
+    lmscookiesync_cmd,
+)
 from .handlers.tasks import (
     add_attachment_document,
     add_attachment_done,
@@ -239,6 +247,7 @@ from .jobs import (
     check_reminders,
     check_task_deadline_reminders,
     send_morning_poll_job,
+    sync_edx_job,
     sync_lms_job,
 )
 
@@ -436,6 +445,15 @@ def main():
         fallbacks=[CommandHandler("cancel", lms_cancel)],
     )
 
+    lmscookie_conv = ConversationHandler(
+        entry_points=[CommandHandler("lmscookie", lmscookie_start)],
+        allow_reentry=True,
+        states={
+            EDX_COOKIE: [MessageHandler(TEXT_INPUT, lmscookie_typed)],
+        },
+        fallbacks=[CommandHandler("cancel", lmscookie_cancel)],
+    )
+
     importbirthdays_conv = ConversationHandler(
         entry_points=[CommandHandler("importbirthdays", importbirthdays_start), MessageHandler(menu_entry(K.B_IMPORT), importbirthdays_start)],
         allow_reentry=True,
@@ -514,6 +532,9 @@ def main():
     app.add_handler(lms_conv)
     app.add_handler(CommandHandler("lmsoff", lmsoff_cmd))
     app.add_handler(CommandHandler("lmssync", lmssync_cmd))
+    app.add_handler(lmscookie_conv)
+    app.add_handler(CommandHandler("lmscookieoff", lmscookieoff_cmd))
+    app.add_handler(CommandHandler("lmscookiesync", lmscookiesync_cmd))
     app.add_handler(CommandHandler("lmsusers", lmsusers_cmd))
     app.add_handler(CommandHandler("exportdb", exportdb_cmd))
     app.add_handler(CommandHandler("activity", activity_cmd))
@@ -637,6 +658,7 @@ def main():
     app.job_queue.run_repeating(check_task_deadline_reminders, interval=60, first=45)
     # LMS deadlines -> shared task list every 10 min (only for people who connected /lms)
     app.job_queue.run_repeating(sync_lms_job, interval=1800, first=120)
+    app.job_queue.run_repeating(sync_edx_job, interval=1800, first=130)
     # Multi-database backup (no-op unless DATABASE_URL_BACKUP2/3 are set —
     # see config.py). Every 6 hours into the first backup, once a night
     # (00:00 Almaty time) into the second.
@@ -650,3 +672,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
