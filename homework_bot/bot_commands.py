@@ -39,6 +39,9 @@ _USER = [
     ("lms", "Подключить календарь LMS: дедлайны сами попадут в задания"),
     ("lmssync", "Обновить дедлайны из LMS сейчас"),
     ("lmsoff", "Отключить календарь LMS"),
+    ("lmscookie", "Подключить edX (квизы): дедлайны сами попадут в задания"),
+    ("lmscookiesync", "Обновить дедлайны из edX сейчас"),
+    ("lmscookieoff", "Отключить edX"),
     ("weather", "Погода сейчас (по умолчанию Астана, можно: /weather Алматы)"),
     ("remind", "Добавить личное напоминание"),
     ("reminders", "Список моих напоминаний"),
@@ -84,3 +87,4 @@ async def sync_commands(bot, admin_ids):
             await bot.set_my_commands(_build(_USER + _ADMIN), scope=BotCommandScopeChat(chat_id=admin_id))
         except Exception:
             pass  # the admin has never opened the bot yet — the shorter menu still works
+
