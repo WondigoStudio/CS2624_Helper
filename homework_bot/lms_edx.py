@@ -113,8 +113,10 @@ def _get(session, path: str):
     resp = session.get(f"https://{EDX_HOST}{path}", timeout=25, allow_redirects=True)
     if "login" in resp.url.lower() or 'name="password"' in resp.text[:6000]:
         raise RuntimeError(
-            "Кука устарела — edX отправил на страницу входа. Залогинься заново на "
-            f"{EDX_HOST} и пришли куку ещё раз через /lmscookie."
+            "Кука устарела (или это была кука из консоли document.cookie, без главной "
+            "куки входа — её JS не видит). Залогинься заново и возьми куку через "
+            f"DevTools → Network → первый запрос → Headers → Request Headers → «cookie:» "
+            f"на {EDX_HOST}, затем пришли через /lmscookie."
         )
     if resp.status_code != 200:
         raise RuntimeError(f"edX ответил кодом {resp.status_code} на {path}")
