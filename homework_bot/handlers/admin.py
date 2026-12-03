@@ -9,8 +9,8 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
-from ..config import DATABASE_URL_BACKUP2, DATABASE_URL_BACKUP3
-from ..constants import LEGACY_SUBJECT_CODES, SUBJECTS, WEEKDAY_EMOJI, WEEKDAY_NAMES_FULL_RU
+from ..config import DATABASE_URL_BACKUP2, DATABASE_URL_BACKUP3, SHARED_TASKS_ID
+from ..constants import LEGACY_SUBJECT_CODES, SUBJECT_NAME, SUBJECTS, WEEKDAY_EMOJI, WEEKDAY_NAMES_FULL_RU
 from ..activity import describe, flush_now
 from ..db import (
     activity_stats,
@@ -25,7 +25,9 @@ from ..db import (
     get_chat_info,
     get_db_status,
     get_lessons,
+    get_tasks,
     init_db,
+    list_edx_cookies,
     list_known_users,
     list_lms_feeds,
     mirror_active_db_to,
@@ -179,6 +181,59 @@ async def testmorning_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
 
 
+
+
+def _is_edx_task(task) -> bool:
+    """Both LMS sources write created_by='LMS'; edX's own sync additionally
+    tags its description with "(edX)" — good enough to tell them apart for
+    a status readout without a schema change."""
+    return (task["description"] or "").rstrip().endswith("(edX)")
+
+
+def _fmt_connections(rows, names) -> list:
+    lines = []
+    for r in rows:
+        who = names.get(r["user_id"], f"id{r['user_id']}")
+        last = (r["last_sync"] or "—")[:16].replace("T", " ")
+        mark = "⚠️ не работает" if r["error_notified"] else "✅"
+        lines.append(f"• {who} — {mark}, обновлено {last}")
+    return lines
+
+
+async def lmsstatus_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """What's currently pulled from each LMS source: who's connected, and
+    how many not-yet-done tasks in the shared list came from each one.
+    Admins see everyone; anyone else sees only their own connections."""
+    register_chat(update)
+    user_id = update.effective_user.id
+    feeds = list_lms_feeds()
+    cookies = list_edx_cookies()
+    if not is_admin(user_id):
+        feeds = [f for f in feeds if f["user_id"] == user_id]
+        cookies = [c for c in cookies if c["user_id"] == user_id]
+    names = {r["chat_id"]: display_name(r) for r in list_known_users()}
+
+    lms_lines = _fmt_connections(feeds, names) or ["— никто не подключил (/lms)"]
+    edx_lines = _fmt_connections(cookies, names) or ["— никто не подключил (/lmscookie)"]
+
+    tasks = get_tasks(SHARED_TASKS_ID, only_undone=True)
+    lms_tasks = [t for t in tasks if t["created_by"] == "LMS" and not _is_edx_task(t)]
+    edx_tasks = [t for t in tasks if t["created_by"] == "LMS" and _is_edx_task(t)]
+
+    def by_subject(rows):
+        counts = {}
+        for t in rows:
+            counts[t["subject"]] = counts.get(t["subject"], 0) + 1
+        return ", ".join(f"{SUBJECT_NAME.get(s, s)}: {n}" for s, n in sorted(counts.items())) or "—"
+
+    text = (
+        f"📅 <b>LMS (Moodle)</b> — подключили {len(feeds)}:\n" + "\n".join(lms_lines) +
+        f"\n\n🎓 <b>edX</b> — подключили {len(cookies)}:\n" + "\n".join(edx_lines) +
+        f"\n\n📋 Сейчас в списке заданий (невыполненные):\n"
+        f"• из LMS: {len(lms_tasks)} ({by_subject(lms_tasks)})\n"
+        f"• из edX: {len(edx_tasks)} ({by_subject(edx_tasks)})"
+    )
+    await update.message.reply_text(text, parse_mode=ParseMode.HTML)
 
 
 async def lmsusers_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
