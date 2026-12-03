@@ -193,6 +193,7 @@ from .handlers.admin import (
     backupnow_cmd,
     dbstatus_cmd,
     exportdb_cmd,
+    lmsstatus_cmd,
     lmsusers_cmd,
     newsemester_callback,
     newsemester_cmd,
@@ -536,6 +537,7 @@ def main():
     app.add_handler(CommandHandler("lmscookieoff", lmscookieoff_cmd))
     app.add_handler(CommandHandler("lmscookiesync", lmscookiesync_cmd))
     app.add_handler(CommandHandler("lmsusers", lmsusers_cmd))
+    app.add_handler(CommandHandler("lmsstatus", lmsstatus_cmd))
     app.add_handler(CommandHandler("exportdb", exportdb_cmd))
     app.add_handler(CommandHandler("activity", activity_cmd))
     app.add_handler(CommandHandler("settings", settings_cmd))
