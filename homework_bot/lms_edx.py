@@ -90,8 +90,23 @@ def _cookie_session(cookie_header: str):
     return s
 
 
+COOKIE_MAX_LEN = 20000  # a real document.cookie dump (analytics cookies etc.) easily runs several KB
+
+
+def cookie_reject_reason(raw: str):
+    """None if `raw` looks like a usable cookie string, otherwise a short
+    reason to show the person (never echoes the value itself back)."""
+    if not raw or "=" not in raw:
+        return "нет знака «=» — это не похоже на куку"
+    if len(raw) > COOKIE_MAX_LEN:
+        return f"слишком длинная строка ({len(raw)} символов) — проверь, что скопировалась именно кука, а не что-то ещё"
+    if "MoodleSession" in raw and "edxloggedin" not in raw and "sessionid" not in raw:
+        return "это кука Moodle (lms.astanait.edu.kz), а нужна с learn.astanait.edu.kz"
+    return None
+
+
 def looks_like_cookie(raw: str) -> bool:
-    return bool(raw and "=" in raw and "MoodleSession" not in raw and len(raw) < 8000)
+    return cookie_reject_reason(raw) is None
 
 
 def _get(session, path: str):
