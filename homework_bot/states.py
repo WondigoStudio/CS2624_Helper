@@ -21,3 +21,6 @@ BDAY_TARGET, BDAY_DATE = range(35, 37)
 # Conversation state for /importbirthdays (bulk-paste)
 BDAY_IMPORT = 37
 LMS_URL = 38
+# Conversation state for /lmscookie
+EDX_COOKIE = 39
+
