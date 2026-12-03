@@ -99,6 +99,11 @@ if WEBAPP_URL and not WEBAPP_URL.startswith("https://"):
 # people paste, only links on this host are accepted.
 LMS_HOST = os.environ.get("LMS_HOST", "lms.astanait.edu.kz").strip().lower()
 
+# A second, separate LMS: the Open edX course portal, where quizzes (and their
+# deadlines) live. There's no personal export link for it, so each person
+# instead connects their own browser session cookie with /lmscookie.
+EDX_HOST = os.environ.get("EDX_HOST", "learn.astanait.edu.kz").strip().lower()
+
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
 GROQ_WHISPER_MODEL = "whisper-large-v3"
 TRANSCRIBE_ENABLED = bool(GROQ_API_KEY)
@@ -236,3 +241,4 @@ def start_health_check_server():
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     logger.info("Health-check + Mini App server listening on port %s", port)
+
