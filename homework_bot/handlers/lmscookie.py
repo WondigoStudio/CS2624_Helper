@@ -13,7 +13,7 @@ from telegram.ext import ContextTypes, ConversationHandler
 
 from ..config import EDX_HOST
 from ..db import get_edx_cookie, register_chat
-from ..lms_edx import connect_cookie, disconnect_cookie, looks_like_cookie, sync_all_edx, sync_edx
+from ..lms_edx import cookie_reject_reason, connect_cookie, disconnect_cookie, sync_all_edx, sync_edx
 from ..permissions import can, is_admin
 from ..states import EDX_COOKIE
 
@@ -75,11 +75,11 @@ async def lmscookie_typed(update: Update, context: ContextTypes.DEFAULT_TYPE):
     except Exception:
         pass
     chat_id = update.effective_chat.id
-    if not looks_like_cookie(raw):
+    reason = cookie_reject_reason(raw)
+    if reason is not None:
         await context.bot.send_message(
             chat_id,
-            "Это не похоже на куку — нужна строка вида MoodleSession=... или "
-            "целиком вывод document.cookie. Пришли ещё раз или /cancel.",
+            f"Не принял: {reason}.\nПришли куку ещё раз (весь вывод document.cookie) или /cancel.",
         )
         return EDX_COOKIE
     status = await context.bot.send_message(chat_id, "⏳ Проверяю сессию и забираю дедлайны…")
