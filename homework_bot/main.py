@@ -96,6 +96,7 @@ from .handlers.lmscookie import (
     lmscookie_cancel,
     lmscookie_start,
     lmscookie_typed,
+    lmscookiecourses_cmd,
     lmscookieoff_cmd,
     lmscookiesync_cmd,
 )
@@ -536,6 +537,7 @@ def main():
     app.add_handler(lmscookie_conv)
     app.add_handler(CommandHandler("lmscookieoff", lmscookieoff_cmd))
     app.add_handler(CommandHandler("lmscookiesync", lmscookiesync_cmd))
+    app.add_handler(CommandHandler("lmscookiecourses", lmscookiecourses_cmd))
     app.add_handler(CommandHandler("lmsusers", lmsusers_cmd))
     app.add_handler(CommandHandler("lmsstatus", lmsstatus_cmd))
     app.add_handler(CommandHandler("exportdb", exportdb_cmd))
