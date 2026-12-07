@@ -8,10 +8,12 @@ not a password: it will eventually stop working (the person logs out
 elsewhere, or it simply expires), at which point the next sync fails and
 they're asked to send a fresh one.
 
-What this reads: the course home page already lists every quiz right in its
-outline, each with its own due date printed as text (no separate API call
-needed) — e.g. "Graded Quiz 1 — до 26 нояб. 2026 г. 01:00 +06". This module
-scrapes exactly that, course by course, and hands the results to
+What this reads: the course home page lists every quiz right in its outline.
+The human-readable due date text ("до 26 нояб. 2026 г. 01:00 +06") is filled
+in by client-side JS and never appears in the server HTML our scraper gets —
+what's actually there is a `data-datetime="2026-11-26 19:00:00+00:00"`
+attribute (plain UTC) on the same element, which is what we parse. This
+module scrapes that, course by course, and hands the results to
 lms_sync.apply_events(), the same function that files Moodle's calendar
 events into the shared task list — so dedup, signatures and subject
 matching all work identically for both sources.
@@ -42,10 +44,19 @@ _MONTHS = {
     "янв": 1, "фев": 2, "мар": 3, "апр": 4, "мая": 5, "июн": 6,
     "июл": 7, "авг": 8, "сен": 9, "окт": 10, "ноя": 11, "дек": 12,
 }
+# Fallback only — kept in case some page variant ever renders the date as
+# plain text instead of the JS-filled widget below.
 # "до 26 нояб. 2026 г. 01:00 +06" / "до 3 мая 2027 г., 14:30 +05"
 _DUE_RE = re.compile(
     r"до\s+(\d{1,2})\s+([а-яёА-ЯЁ]+)\.?\s+(\d{4})\s*г\.?,?\s*(\d{1,2}):(\d{2})\s*([+-]\d{1,2})",
 )
+# The real source of truth: <span class="localized-datetime subtitle-name"
+# data-datetime="2026-11-26 19:00:00+00:00" data-string="Graded Quiz 1 — до
+# {date}" ...>. The browser's own JS reads data-datetime, converts it to the
+# viewer's timezone and fills in data-string's {date} placeholder — none of
+# which happens for a plain HTTP GET, so this attribute (always UTC) is what
+# we read directly instead of the (empty, at fetch time) rendered text.
+_DATA_DATETIME_RE = re.compile(r'data-datetime="([^"]+)"')
 _LI_RE = re.compile(r'<li class="subsection[^"]*".*?</li>', re.DOTALL)
 _HREF_RE = re.compile(r'<a[^>]+href="([^"]+)"')
 _TITLE_RE = re.compile(r'<h4[^>]*class="subsection-title"[^>]*>(.*?)</h4>', re.DOTALL)
@@ -77,6 +88,21 @@ def parse_due_ru(text: str):
         return None
     tz = timezone(timedelta(hours=int(offset)))
     return naive.replace(tzinfo=tz).astimezone(TIMEZONE)
+
+
+def parse_due_attr(li_html: str):
+    """Pull the due date straight from the widget's own `data-datetime="…
+    +00:00"` attribute — the reliable path, independent of locale text or
+    client-side JS. Returns None if the subsection has no such attribute
+    (ungraded content, discussions, etc.)."""
+    m = _DATA_DATETIME_RE.search(li_html)
+    if not m:
+        return None
+    try:
+        dt = datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S%z")
+    except ValueError:
+        return None
+    return dt.astimezone(TIMEZONE)
 
 
 def _cookie_session(cookie_header: str):
@@ -144,10 +170,14 @@ def course_events(session, course_id: str, course_path: str, course_name: str):
     events = []
     for li_html in _LI_RE.findall(html):
         title_m = _TITLE_RE.search(li_html)
-        subtitle_m = _SUBTITLE_RE.search(li_html)
-        if not title_m or not subtitle_m:
+        if not title_m:
             continue
-        due = parse_due_ru(_clean_text(subtitle_m.group(1)))
+        due = parse_due_attr(li_html)
+        if due is None:
+            # fallback for any page variant that renders the date as plain
+            # text instead of the data-datetime widget
+            subtitle_m = _SUBTITLE_RE.search(li_html)
+            due = parse_due_ru(_clean_text(subtitle_m.group(1))) if subtitle_m else None
         if due is None:
             continue
         title = _clean_text(title_m.group(1))
@@ -227,4 +257,3 @@ def connect_cookie(user_id: int, cookie_header: str) -> dict:
 
 def disconnect_cookie(user_id: int) -> bool:
     return delete_edx_cookie(user_id)
-
