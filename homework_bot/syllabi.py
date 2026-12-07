@@ -176,6 +176,36 @@ SYLLABI = {
             "ИИ-текст — не больше 15% работы и с указанием источника.",
         ],
     },
+    "ic": {
+        "title": "Introduction to Cybersecurity",
+        "credits": 5,
+        "weights": _STD_WEIGHTS,
+        "final": {"l": "Final — paper-based: MCQ (80) + открытые вопросы (20)", "outof": 100},
+        "min_att": None,
+        "atts": [
+            {"name": "1-я аттестация", "reg": [
+                _c("a1", "Assignment 1", 25),
+                _c("a2", "Assignment 2", 25),
+                _c("a3", "Assignment 3", 25),
+                _c("a4", "Assignment 4", 25),
+            ], "exam": []},
+            {"name": "2-я аттестация", "reg": [
+                _c("a5", "Assignment 5", 25),
+                _c("a6", "Assignment 6", 25),
+                _c("a7", "Assignment 7", 20),
+                _c("a8", "Assignment 8", 20),
+                _c("cert", "Certificate submission", 10),
+            ], "exam": []},
+        ],
+        "facts": [
+            "В силлабусе нет отдельной оценки за Midterm/Endterm — это просто среднее по заданиям своей аттестации "
+            "(1-я: Assignment 1–4; 2-я: Assignment 5–8 + Certificate submission).",
+            "Допуск к финалу — посещение не менее 70% занятий; пропуски больше 30% = «not graded», к финалу не допускают.",
+            "Сдача после дедлайна в Moodle — автоматически −20 баллов; поздняя защита задания (лабораторной) — 0%.",
+            "ИИ-инструменты (ChatGPT, Copilot и т.п.) — только если явно разрешил преподаватель, иначе это плагиат.",
+            "Опоздание больше 15 минут = пропуск занятия.",
+        ],
+    },
     "pe": {
         "title": "Физическая культура",
         "credits": None,
@@ -246,7 +276,6 @@ def _generic(title, credits=None):
 # Second semester. (The first-semester entries above — ict, itp, psy, soc, dm,
 # flb2, chn — are no longer offered, but stay here so already saved scores remain valid.)
 SYLLABI.update({
-    "ic": _generic("IC"),
     "fl2": _generic("Foreign Language 2"),
     "hok": _generic("History of Kazakhstan"),
     "ads": _generic("Algorithms and Data Structures (ADS)"),
@@ -318,4 +347,3 @@ def card_text(code: str) -> str:
     lines.extend("• " + e(f) for f in sy["facts"])
     lines.append("\n🎓 Посчитать баллы и прогноз — вкладка «Баллы» в приложении (/app).")
     return "\n".join(lines)
-
