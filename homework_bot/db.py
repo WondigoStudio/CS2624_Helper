@@ -460,6 +460,12 @@ def init_db(target_url: str = None):
         )
         """
     )
+    edx_cols = _existing_columns(conn, "edx_cookies")
+    if "course_filter" not in edx_cols:
+        # Comma-separated keywords (substring match against the edX course
+        # name), e.g. "algorithms,cybersecurity" — only courses matching one
+        # of them get synced. NULL/empty = every course on the dashboard.
+        conn.execute("ALTER TABLE edx_cookies ADD COLUMN course_filter TEXT")
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS chat_threads (
@@ -969,6 +975,18 @@ def list_edx_cookies():
     rows = conn.execute("SELECT * FROM edx_cookies").fetchall()
     conn.close()
     return rows
+
+
+def set_edx_course_filter(user_id: int, filter_text: str):
+    """`filter_text` is comma-separated keywords, or None/"" to clear the
+    filter and sync every course again. Doesn't touch the cookie itself."""
+    conn = db()
+    conn.execute(
+        "UPDATE edx_cookies SET course_filter = ? WHERE user_id = ?",
+        (filter_text or None, user_id),
+    )
+    conn.commit()
+    conn.close()
 
 
 def delete_edx_cookie(user_id: int) -> bool:
