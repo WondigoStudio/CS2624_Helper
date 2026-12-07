@@ -195,18 +195,38 @@ def course_events(session, course_id: str, course_path: str, course_name: str):
     return events
 
 
-def fetch_all_events(cookie_header: str):
-    """Blocking. Every course on the dashboard, every quiz with a due date."""
+def parse_course_filter(raw: str):
+    """"ADS, Cybersecurity" -> ["ads", "cybersecurity"], or [] for no filter
+    (every course on the dashboard is synced)."""
+    return [kw.strip().lower() for kw in (raw or "").split(",") if kw.strip()]
+
+
+def _course_matches(course_name: str, keywords: list) -> bool:
+    if not keywords:
+        return True
+    name_l = course_name.lower()
+    return any(kw in name_l for kw in keywords)
+
+
+def fetch_all_events(cookie_header: str, course_filter: str = None):
+    """Blocking. Every course on the dashboard that matches `course_filter`
+    (comma-separated keywords, substring-matched against the course name;
+    None/empty = every course), every quiz with a due date."""
     session = _cookie_session(cookie_header)
     courses = list_courses(session)
     if not courses:
         raise RuntimeError("Залогинен, но на дашборде edX не видно ни одного курса.")
-    events, unmapped_courses = [], []
+    keywords = parse_course_filter(course_filter)
+    events, unmapped_courses, skipped_courses = [], [], []
     for course_id, course_path, course_name in courses:
+        if not _course_matches(course_name, keywords):
+            if course_name not in skipped_courses:
+                skipped_courses.append(course_name)
+            continue
         events += course_events(session, course_id, course_path, course_name)
         if subject_for(course_name) is None and course_name not in unmapped_courses:
             unmapped_courses.append(course_name)
-    return events, unmapped_courses
+    return events, unmapped_courses, skipped_courses
 
 
 def sync_edx(user_id: int) -> dict:
@@ -214,8 +234,9 @@ def sync_edx(user_id: int) -> dict:
     row = get_edx_cookie(user_id)
     if row is None:
         raise RuntimeError("кука edX не подключена — /lmscookie")
-    events, unmapped_courses = fetch_all_events(row["cookie"])
+    events, unmapped_courses, skipped_courses = fetch_all_events(row["cookie"], row["course_filter"])
     report = apply_events(events)
+    report["skipped_courses"] = skipped_courses
     for name in unmapped_courses:
         if name not in report["unknown_subject"]:
             report["unknown_subject"].append(f"весь курс «{name}»")
@@ -244,9 +265,13 @@ def sync_all_edx() -> list:
 
 def connect_cookie(user_id: int, cookie_header: str) -> dict:
     """Validates by actually syncing once, then stores it. Raises on failure
-    (nothing is saved if the cookie doesn't work)."""
-    events, unmapped_courses = fetch_all_events(cookie_header)
+    (nothing is saved if the cookie doesn't work). Keeps whatever course
+    filter was already set with /lmscookiecourses, if any."""
+    existing = get_edx_cookie(user_id)
+    course_filter = existing["course_filter"] if existing else None
+    events, unmapped_courses, skipped_courses = fetch_all_events(cookie_header, course_filter)
     report = apply_events(events)
+    report["skipped_courses"] = skipped_courses
     for name in unmapped_courses:
         if name not in report["unknown_subject"]:
             report["unknown_subject"].append(f"весь курс «{name}»")
@@ -257,3 +282,4 @@ def connect_cookie(user_id: int, cookie_header: str) -> dict:
 
 def disconnect_cookie(user_id: int) -> bool:
     return delete_edx_cookie(user_id)
+
