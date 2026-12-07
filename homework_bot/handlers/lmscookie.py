@@ -12,7 +12,7 @@ from telegram import Update
 from telegram.ext import ContextTypes, ConversationHandler
 
 from ..config import EDX_HOST
-from ..db import get_edx_cookie, register_chat
+from ..db import get_edx_cookie, register_chat, set_edx_course_filter
 from ..lms_edx import cookie_reject_reason, connect_cookie, disconnect_cookie, sync_all_edx, sync_edx
 from ..permissions import can, is_admin
 from ..states import EDX_COOKIE
@@ -48,6 +48,9 @@ def _format_report(report: dict) -> str:
         lines.append("Новых дедлайнов нет — всё уже в списке.")
     if report["unknown_subject"]:
         lines.append("\n⚠️ Не знаю предмет для: " + "; ".join(report["unknown_subject"][:5]))
+    skipped = report.get("skipped_courses") or []
+    if skipped:
+        lines.append("\n🚫 Пропущено фильтром (/lmscookiecourses): " + "; ".join(skipped))
     return "\n".join(lines)
 
 
@@ -137,6 +140,46 @@ async def lmscookiesync_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Сессия edX не подключена — сделай это командой /lmscookie.")
         return
     status = await update.message.reply_text("⏳ Забираю дедлайны из edX…")
+    try:
+        report = await asyncio.to_thread(sync_edx, user_id)
+    except Exception as e:
+        await status.edit_text(f"❌ Не получилось: {e}")
+        return
+    await status.edit_text(_format_report(report))
+
+
+async def lmscookiecourses_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """/lmscookiecourses ADS, Cybersecurity — only sync courses whose name
+    contains one of these (comma-separated, case-insensitive). No args shows
+    the current filter; "all"/"off" clears it (syncs every course again)."""
+    register_chat(update)
+    user_id = update.effective_user.id
+    row = get_edx_cookie(user_id)
+    if not row:
+        await update.message.reply_text("Сначала подключи сессию edX — /lmscookie.")
+        return
+    args = " ".join(context.args).strip() if context.args else ""
+    if not args:
+        current = row["course_filter"]
+        if current:
+            await update.message.reply_text(
+                f"Сейчас синкаются только курсы с «{current}» в названии.\n"
+                "Сбросить: /lmscookiecourses all\n"
+                "Поменять: /lmscookiecourses новое, слово"
+            )
+        else:
+            await update.message.reply_text(
+                "Фильтра нет — синкаются все курсы с дашборда edX.\n"
+                "Оставить только нужные: /lmscookiecourses algorithms, cybersecurity\n"
+                "(сравнение по подстроке в названии курса, регистр не важен)"
+            )
+        return
+    if args.lower() in ("all", "off", "сброс", "все"):
+        set_edx_course_filter(user_id, None)
+        await update.message.reply_text("Фильтр снят — в следующий раз синкаются все курсы с дашборда.")
+        return
+    set_edx_course_filter(user_id, args)
+    status = await update.message.reply_text(f"Фильтр сохранён: «{args}». Проверяю прямо сейчас…")
     try:
         report = await asyncio.to_thread(sync_edx, user_id)
     except Exception as e:
