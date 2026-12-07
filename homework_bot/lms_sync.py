@@ -49,6 +49,7 @@ _SUBJECT_KEYWORDS = [
     ("physical education", "pe"),
     ("introduction to computing", "ic"),
     ("information and communication", "ic"),
+    ("cybersecurity", "ic"),  # this semester's "ic" course is Introduction to Cybersecurity
 ]
 
 _DEADLINE_RE = re.compile(r"\b(is due|closes)\s*$", re.IGNORECASE)
@@ -274,4 +275,3 @@ def sync_ics_text(text: str) -> dict:
     if "BEGIN:VCALENDAR" not in text:
         raise RuntimeError("это не файл календаря .ics")
     return apply_events(parse_ics(text))
-
