@@ -276,7 +276,38 @@ def _generic(title, credits=None):
 # Second semester. (The first-semester entries above — ict, itp, psy, soc, dm,
 # flb2, chn — are no longer offered, but stay here so already saved scores remain valid.)
 SYLLABI.update({
-    "fl2": _generic("Foreign Language 2"),
+    "fl2": {
+        "title": "Foreign Language 2: C1 level",
+        "credits": 5,
+        "weights": _STD_WEIGHTS,
+        "final": {"l": "Final — защита сравнительного анализа Tech A vs Tech B (презентация + отчёт)", "outof": 100},
+        "min_att": None,
+        "atts": [
+            {"name": "1-я аттестация", "reg": [
+                _c("tr", "Assignment 1 — Technology review (анализ 3 статей)", 33),
+                _c("vt", "Assignment 2 — Video tutorial (в парах, защита на 5-й неделе)", 33),
+                _c("mq1", "Midterm test — Reading/Vocabulary", 17),
+                _c("ef1314", "Efekta Level 13 + Level 14 (сертификаты)", 17),
+            ], "exam": []},
+            {"name": "2-я аттестация", "reg": [
+                _c("rep", "Assignment 3 — Tech report (в группах, защита на 7-й неделе)", 33),
+                _c("rd", "Assignment 4 — Redesign chosen technology (презентация на 9-й неделе)", 33),
+                _c("mq2", "Endterm test — Reading/Vocabulary", 17),
+                _c("ef15it", "Efekta Level 15 + IT Industry English (сертификаты)", 17),
+            ], "exam": []},
+        ],
+        "facts": [
+            "Меньше 25% за Midterm или Endterm — автоматический провал курса (так и написано в силлабусе).",
+            "Нужно посещать минимум 70% занятий — иначе failing grade; опоздание больше 10 минут = пропуск занятия.",
+            "Домашние задания сдаются на LMS в срок: −5% за каждые сутки просрочки, после 3 дней просрочки работа не принимается; "
+            "устная защита тоже должна быть в срок — поздняя защита штрафуется.",
+            "Нужны все 4 сертификата EFEKTA (Level 13, 14, 15, IT Industry English) — по 2 на каждую аттестацию, вместе дают 5% "
+            "(каждый сертификат 2.5%, итог — среднее двух шкалировано на 5 баллов).",
+            "Финал — защита сравнительного анализа Tech A vs Tech B (2 студента, 10 минут): отчёт на основе минимум 3 статей "
+            "(450-500 слов) + презентация ppt/Canva (шаблон дают на 10-й неделе).",
+            "Генеративный ИИ разрешён только для брейншторминга идей и подсказок по грамматике/словарю — не для написания самих работ.",
+        ],
+    },
     "hok": {
         "title": "History of Kazakhstan",
         "credits": 5,
