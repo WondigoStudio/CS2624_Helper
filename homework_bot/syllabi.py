@@ -339,7 +339,39 @@ SYLLABI.update({
             "Поздняя сдача задания в Moodle — минус 10% в день; просрочка больше 3 дней — работа вообще не принимается.",
         ],
     },
-    "ads": _generic("Algorithms and Data Structures (ADS)"),
+    "ads": {
+        "title": "Algorithms and Data Structures",
+        "credits": 5,
+        "weights": _STD_WEIGHTS,
+        "final": {"l": "Final — mixed-format quiz (очно, 50 минут)", "outof": 100},
+        "min_att": None,
+        "atts": [
+            {"name": "1-я аттестация", "reg": [
+                _c("a1", "Assignment 1 — Recursive functions and algorithms", 25),
+                _c("a2", "Assignment 2 — Physical and Logical Data Structures", 25),
+                _c("q1", "Quiz 1 — Recursion and Big-O notation", 20),
+            ], "exam": [_c("m", "Midterm — mixed-format quiz", 30)]},
+            {"name": "2-я аттестация", "reg": [
+                _c("a3", "Assignment 3 — Sorting and Searching algorithms", 25),
+                _c("a4", "Assignment 4 — Graph, BFS and DFS algorithms", 25),
+                _c("q2", "Quiz 2 — Sorting and Searching", 20),
+            ], "exam": [_c("e", "Endterm — mixed-format quiz", 30)]},
+        ],
+        "facts": [
+            "Нужно минимум 25% в каждой аттестации (Midterm/Endterm), иначе нельзя продолжать.",
+            "Пропуски больше 30% занятий = F или пересдача курса летом — правило действует даже при официальных "
+            "справках (тогда нужно отдельно договариваться с деканатом об академической адаптации).",
+            "Опоздание больше 15 минут = пропуск занятия.",
+            "Дедлайны жёсткие: поздняя сдача не принимается; исключения — только по предварительному согласованию "
+            "в исключительных обстоятельствах.",
+            "Assignment'ы сдаются с устной защитой кода: если не можешь объяснить своё решение — работа не "
+            "засчитывается.",
+            "ИИ (ChatGPT, GitHub Copilot и т.п.) разрешён только для брейншторминга, отладки и подсказок по коду — "
+            "использование нужно явно указывать; несанкционированная сдача ИИ-кода без изменений/упоминания — "
+            "академическая нечестность.",
+            "Финал — очный mixed-format quiz на 50 минут, без права сдачи позже установленного времени.",
+        ],
+    },
     "calc1": _generic("Calculus 1"),
     "chn2": _generic("Китайский язык"),
 })
