@@ -9,6 +9,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
+from .. import academic
 from ..config import SHARED_TASKS_ID, logger
 from ..constants import MONTH_NAMES_RU, SUBJECT_NAME
 from ..db import get_task, get_task_attachments, get_tasks, register_chat
@@ -20,6 +21,17 @@ from ..utils import today_kz
 def _viewer(update: Update):
     # private chat: hide what this person finished; group: show everything
     return update.effective_user.id if update.effective_chat.type == "private" else None
+
+
+def _month_text(year: int, month: int) -> str:
+    parts = [f"{MONTH_NAMES_RU[month]} {year}", academic.month_summary(year, month),
+             "Нажми на день, чтобы посмотреть задания."]
+    return "\n\n".join(p for p in parts if p)
+
+
+def _month_keyboard(update: Update, year: int, month: int):
+    return calendar_keyboard(SHARED_TASKS_ID, year, month, _viewer(update),
+                             schedule_chat_id=update.effective_chat.id)
 
 
 async def calendar_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -36,8 +48,8 @@ async def calendar_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         except ValueError:
             pass
     await update.message.reply_text(
-        f"{MONTH_NAMES_RU[month]} {year}\nНажми на день, чтобы посмотреть задания.",
-        reply_markup=calendar_keyboard(SHARED_TASKS_ID, year, month, _viewer(update)),
+        _month_text(year, month),
+        reply_markup=_month_keyboard(update, year, month),
     )
 
 
@@ -47,9 +59,18 @@ async def calendar_nav(update: Update, context: ContextTypes.DEFAULT_TYPE):
     _, year, month = query.data.split(":")
     year, month = int(year), int(month)
     await query.edit_message_text(
-        f"{MONTH_NAMES_RU[month]} {year}\nНажми на день, чтобы посмотреть задания.",
-        reply_markup=calendar_keyboard(SHARED_TASKS_ID, year, month, _viewer(update)),
+        _month_text(year, month),
+        reply_markup=_month_keyboard(update, year, month),
     )
+
+
+async def academic_year(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """«🎓 Весь учебный год»: replaces the month with the overview, with a way back."""
+    query = update.callback_query
+    await query.answer()
+    _, year, month = query.data.split(":")
+    back = InlineKeyboardMarkup([[InlineKeyboardButton("« К календарю", callback_data=f"cal:{year}:{month}")]])
+    await query.edit_message_text(academic.year_overview(), reply_markup=back)
 
 
 async def calendar_noop(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -71,8 +92,13 @@ def _extra_buttons(rows, prefix: str = ""):
     return buttons
 
 
-def _day_lines(d, rows):
-    lines = [f"{d.strftime('%d.%m.%Y')}:"]
+def _day_head(d, chat_id):
+    info = academic.day_info(d, academic.off_weekdays(chat_id))
+    return f"{d.strftime('%d.%m.%Y')}\n{info}" if info else d.strftime('%d.%m.%Y')
+
+
+def _day_lines(d, rows, chat_id):
+    lines = [_day_head(d, chat_id), "Задания:"]
     for r in rows:
         mark = "✅" if r["my_done"] else "▫️"
         time_part = f" ({r['due_time']})" if r["due_time"] else ""
@@ -97,9 +123,9 @@ async def calendar_day_tap(update: Update, context: ContextTypes.DEFAULT_TYPE):
         mine = get_tasks(SHARED_TASKS_ID, only_undone=False, start=iso_day, end=iso_day,
                          viewer_id=update.effective_user.id)
         if not mine:
-            text = f"{d.strftime('%d.%m.%Y')} — заданий нет 🎉"
+            text = f"{_day_head(d, chat.id)}\nЗаданий нет 🎉"
         else:
-            text = "\n".join(_day_lines(d, mine))
+            text = "\n".join(_day_lines(d, mine, chat.id))
         thread_id = getattr(query.message, "message_thread_id", None) if query.message else None
         buttons = _extra_buttons(mine, prefix="e")
         if await send_ephemeral(context.bot, chat.id, update.effective_user.id, text,
@@ -114,10 +140,10 @@ async def calendar_day_tap(update: Update, context: ContextTypes.DEFAULT_TYPE):
     rows = get_tasks(SHARED_TASKS_ID, only_undone=False, start=iso_day, end=iso_day,
                      viewer_id=_viewer(update))
     if not rows:
-        alert_text = f"{d.strftime('%d.%m.%Y')} — заданий нет 🎉"
+        alert_text = f"{_day_head(d, chat.id)}\nЗаданий нет 🎉"
         full_text = None
     else:
-        full_text = "\n".join(_day_lines(d, rows))
+        full_text = "\n".join(_day_lines(d, rows, chat.id))
         alert_text = full_text
         # Telegram caps a callback-query alert at 200 characters and errors
         # out (BadRequest) if it's longer, so keep the popup short and send
