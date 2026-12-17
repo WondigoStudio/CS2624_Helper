@@ -43,6 +43,8 @@
   .pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
     background: var(--bg2); color: var(--hint); white-space: nowrap; }
   .pill.due { display: inline-block; margin-top: 6px; }
+  .chipbtn.miss { font-size: 12px; padding: 6px 8px; color: var(--hint); flex: none; }
+  .chipbtn.miss.on { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
   .pill.late { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
   .pill.soon { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
   .time { font-variant-numeric: tabular-nums; font-weight: 700; width: 48px; flex: none; }
@@ -314,12 +316,35 @@ function taskCard(t, finished) {
     </div>${extra}</div>`;
 }
 
+// can a lesson of this day be marked as missed: a teaching day of the current trimester, not in the future
+function canMiss(iso) {
+  return !!(state.attendance && state.attendance.subjects) && iso <= state.today &&
+    !state.academic.holidays[iso] && acPeriods(iso).some(p => p.kind === "study" && p.section === state.attendance.term);
+}
+function missButton(l, iso) {
+  const on = state.attendance.marks.some(m => m.date === iso && m.time === l.time && m.subject === l.subject);
+  return `<button class="chipbtn miss ${on ? "on" : ""}" data-act="miss" data-id="${l.id}" data-iso="${iso}" data-v="${on ? 0 : 1}">${on ? "✓ пропуск" : "пропустил"}</button>`;
+}
+function attendanceBlock() {
+  const a = state.attendance;
+  if (!a || !a.subjects) return "";
+  let h = `<h2>Пропуски · ${esc(a.term.toLowerCase())}</h2>`;
+  if (!a.subjects.length) return h + `<div class="card empty">Добавь свои пары в расписание, и здесь появится счётчик пропусков.</div>`;
+  const pill = { ok: "soon", edge: "late", bad: "late" };
+  h += a.subjects.map(s => `<div class="card"><div class="row"><div class="emoji">${esc(s.emoji)}</div>
+    <div class="grow"><div class="title">${esc(s.name)}</div><div class="sub">пропущено ${s.missed} из ${s.total}${s.attestation_stricter ? " · лимит " + s.attestation + "-й аттестации" : ""}</div></div>
+    <span class="pill ${pill[s.status]}">${s.status === "bad" ? "лимит превышен" : "можно ещё " + s.left}</span></div></div>`).join("");
+  return h + `<div class="note" style="padding:0 4px">Отмечай пропуски на вкладке «Сегодня», а за прошлые дни — в календаре. «Можно ещё» — по лимиту 30% за триместр и за текущую аттестацию, что строже. Точные правила смотри в силлабусе.</div>`;
+}
+
 function lessonCard(l, opts) {
   opts = opts || {};
-  return `<div class="card ${opts.now ? "now" : ""}"><div class="row" style="${opts.ended ? "opacity:.5" : ""}">
-    <div class="time">${esc(l.time)}</div>
-    <div class="grow"><div class="title">${esc(l.emoji)} ${esc(l.subject_name)}</div>
+  const dim = opts.ended ? ' style="opacity:.5"' : "";  // the absence button stays bright after the class
+  return `<div class="card ${opts.now ? "now" : ""}"><div class="row">
+    <div class="time"${dim}>${esc(l.time)}</div>
+    <div class="grow"${dim}><div class="title">${esc(l.emoji)} ${esc(l.subject_name)}</div>
     <div class="sub">каб. ${esc(l.room)}${l.room_info ? " · " + esc(l.room_info) : ""}</div></div>
+    ${opts.date ? missButton(l, opts.date) : ""}
     ${opts.del && state.can_schedule ? `<button class="chipbtn danger" data-act="dellesson" data-id="${l.id}" aria-label="Удалить пару">🗑</button>` : ""}
   </div></div>`;
 }
@@ -347,9 +372,13 @@ function renderToday() {
   const lessons = state.lessons.filter(l => l.weekday === wd);
   const soon = state.tasks.filter(t => t.overdue || daysFromToday(t.due_date) <= 2).slice(0, 5);
   const b = state.birthdays[0];
-  let h = acDay(state.today) + "<h2>Пары сегодня</h2>";
-  if (!lessons.length) h += `<div class="card empty">Сегодня пар нет 🎉</div>`;
-  lessons.forEach(l => { h += lessonCard(l, { ended: l.time < state.now }) + breakRow(l); });
+  const off = state.academic.no_classes, soonest = state.academic.countdown || [];
+  let h = acDay(state.today);
+  if (soonest.length) h += `<div class="card acad">${soonest.map(x => `<div>${esc(x)}</div>`).join("")}</div>`;
+  h += "<h2>Пары сегодня</h2>";
+  if (off) h += `<div class="card empty">Сегодня пар нет 🎉<br>${esc(off)}</div>`;
+  else if (!lessons.length) h += `<div class="card empty">Сегодня пар нет 🎉</div>`;
+  if (!off) lessons.forEach(l => { h += lessonCard(l, { ended: l.time < state.now, date: canMiss(state.today) ? state.today : "" }) + breakRow(l); });
   h += "<h2>Скоро сдавать</h2>";
   if (!soon.length) h += `<div class="card empty">Ближайших дедлайнов нет ✅</div>`;
   soon.forEach(t => { h += taskCard(t, false); });
@@ -461,6 +490,10 @@ function renderCal() {
     const list = byDate[ui.calDay] || [], d = parseDate(ui.calDay);
     h += `<h2>${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${state.can_edit ? `<button class="link" data-act="newtask" data-date="${ui.calDay}">+ Добавить</button>` : ""}</h2>`;
     h += acDay(ui.calDay);
+    if (canMiss(ui.calDay)) {
+      const wd = (d.getDay() + 6) % 7;
+      h += state.lessons.filter(l => l.weekday === wd).map(l => lessonCard(l, { date: ui.calDay })).join("");
+    }
     h += list.length ? list.map(t => taskCard(t, t.fin)).join("") : `<div class="card empty">Заданий на этот день нет 🎉</div>`;
   }
   h += acMonth(y, m) + acYear();
@@ -487,7 +520,8 @@ function remWhen(r) {
 
 function renderMore() {
   const subs = GR && GR.syllabi ? state.subjects.filter(s => GR.syllabi[s.code]) : [];
-  let h = subs.length ? `<h2>Силлабусы</h2><div class="tiles">${subs.map(s => `<button data-act="syllabus" data-v="${esc(s.code)}"><span>${esc(s.emoji)}</span>${esc(s.name)}</button>`).join("")}</div>` : "";
+  let h = attendanceBlock();
+  h += subs.length ? `<h2>Силлабусы</h2><div class="tiles">${subs.map(s => `<button data-act="syllabus" data-v="${esc(s.code)}"><span>${esc(s.emoji)}</span>${esc(s.name)}</button>`).join("")}</div>` : "";
   h += `<h2>Напоминания<button class="link" data-act="newrem">+ Добавить</button></h2>`;
   h += (state.reminders || []).length ? state.reminders.map(r => `<div class="card"><div class="row">
       <div class="emoji">⏰</div><div class="grow"><div class="title">${esc(r.text)}</div>
@@ -1163,6 +1197,7 @@ document.addEventListener("click", async (ev) => {
     case "delbday": confirmDo("Удалить этот день рождения у всех?", () => act("/api/bday/delete", { id }, "Удалено")); break;
     case "calnav": { const d = new Date(ui.calY, ui.calM + Number(el.dataset.d), 1); ui.calY = d.getFullYear(); ui.calM = d.getMonth(); ui.calDay = null; render(); break; }
     case "calday": ui.calDay = el.dataset.iso; render(); break;
+    case "miss": el.disabled = true; await act("/api/absence", { lesson_id: id, date: el.dataset.iso, missed: el.dataset.v === "1" }, el.dataset.v === "1" ? "Пропуск отмечен" : "Отметка снята"); break;
     case "toggleyear": ui.showYear = !ui.showYear; render(); break;
     case "gmode": if (!gui.mode) gui.mode = {}; gui.mode[gui.sub] = el.dataset.v; dirty.add("grades"); renderView("grades"); break;
     case "syllabus": gui.view = "subjects"; gui.sub = el.dataset.v; gui.openSyl = true; dirty.add("grades"); setTab("grades"); gui.openSyl = false; break;
