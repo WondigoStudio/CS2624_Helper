@@ -42,6 +42,7 @@
   .sub { color: var(--hint); font-size: 14px; }
   .pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
     background: var(--bg2); color: var(--hint); white-space: nowrap; }
+  .pill.due { display: inline-block; margin-top: 6px; }
   .pill.late { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
   .pill.soon { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
   .time { font-variant-numeric: tabular-nums; font-weight: 700; width: 48px; flex: none; }
@@ -109,6 +110,10 @@
   .cal-grid .day.sel { background: var(--accent); color: var(--accent-text); }
   .legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; font-size: 12px; }
   .legend span { padding: 3px 8px; border-radius: 8px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tiles button { display: flex; align-items: center; gap: 8px; border: 0; border-radius: var(--radius); background: var(--bg);
+    color: var(--text); font: inherit; font-size: 14px; text-align: left; padding: 12px; cursor: pointer; }
+  .tiles span { font-size: 20px; }
   .acad { font-size: 14px; line-height: 1.45; }
   .acad .acnow { font-weight: 700; }
 
@@ -196,7 +201,7 @@
   <button data-tab="today" class="on"><span>🏠</span>Сегодня</button>
   <button data-tab="tasks"><span>📚</span>Задания</button>
   <button data-tab="cal"><span>📆</span>Календарь</button>
-  <button data-tab="week"><span>🗓</span>Неделя</button>
+  <button data-tab="week"><span>🗓</span>Пары</button>
   <button data-tab="grades"><span>🎓</span>Баллы</button>
   <button data-tab="more"><span>⋯</span>Ещё</button>
 </nav>
@@ -303,8 +308,8 @@ function taskCard(t, finished) {
       <div class="grow" data-act="toggle" data-id="${t.id}">
         <div class="title">${esc(t.title)}</div>
         <div class="sub">${esc(t.subject_name)}${att}</div>
+        <span class="pill due ${finished ? "" : due.cls}">${esc(due.text)}</span>
       </div>
-      <span class="pill ${finished ? "" : due.cls}">${esc(due.text)}</span>
       ${right}
     </div>${extra}</div>`;
 }
@@ -342,7 +347,7 @@ function renderToday() {
   const lessons = state.lessons.filter(l => l.weekday === wd);
   const soon = state.tasks.filter(t => t.overdue || daysFromToday(t.due_date) <= 2).slice(0, 5);
   const b = state.birthdays[0];
-  let h = "<h2>Пары сегодня</h2>";
+  let h = acDay(state.today) + "<h2>Пары сегодня</h2>";
   if (!lessons.length) h += `<div class="card empty">Сегодня пар нет 🎉</div>`;
   lessons.forEach(l => { h += lessonCard(l, { ended: l.time < state.now }) + breakRow(l); });
   h += "<h2>Скоро сдавать</h2>";
@@ -467,7 +472,7 @@ function renderWeek() {
   for (let i = 0; i < 7; i++) {
     const list = state.lessons.filter(l => l.weekday === i);
     if (!list.length) continue;
-    h += `<h2>${WEEKDAYS[i]}${i === state.weekday ? " · сегодня" : ""}</h2>` + list.map(l => lessonCard(l, { now: i === state.weekday, del: true }) + breakRow(l)).join("");
+    h += `<h2 class="${i === state.weekday ? "today" : ""}">${WEEKDAYS[i]}${i === state.weekday ? " · сегодня" : ""}</h2>` + list.map(l => lessonCard(l, { now: i === state.weekday, del: true }) + breakRow(l)).join("");
   }
   if (!state.lessons.length) h += `<div class="card empty" style="margin-top:12px">Расписание пока пустое.</div>`;
   $("v-week").innerHTML = h;
@@ -481,7 +486,9 @@ function remWhen(r) {
 }
 
 function renderMore() {
-  let h = `<h2>Напоминания<button class="link" data-act="newrem">+ Добавить</button></h2>`;
+  const subs = GR && GR.syllabi ? state.subjects.filter(s => GR.syllabi[s.code]) : [];
+  let h = subs.length ? `<h2>Силлабусы</h2><div class="tiles">${subs.map(s => `<button data-act="syllabus" data-v="${esc(s.code)}"><span>${esc(s.emoji)}</span>${esc(s.name)}</button>`).join("")}</div>` : "";
+  h += `<h2>Напоминания<button class="link" data-act="newrem">+ Добавить</button></h2>`;
   h += (state.reminders || []).length ? state.reminders.map(r => `<div class="card"><div class="row">
       <div class="emoji">⏰</div><div class="grow"><div class="title">${esc(r.text)}</div>
       <div class="sub">${esc(remWhen(r))}${r.mine_chat ? "" : " · в группу"}</div></div>
@@ -621,7 +628,7 @@ function renderGrades() {
   const sy = GR.syllabi[gui.sub];
   const sc = (state.grades && state.grades[gui.sub]) || {};
   let h = seg + `<div class="filters">${subs.map(s => `<button class="${s.code === gui.sub ? "on" : ""}" data-act="gsub" data-v="${esc(s.code)}">${esc(s.emoji)} ${esc(s.name)}</button>`).join("")}</div>`;
-  h += `<details class="card" style="margin-top:12px"><summary>📋 ${esc(sy.title)}${sy.credits ? " · " + sy.credits + " кр." : ""} — кратко о курсе</summary>
+  h += `<details class="card" style="margin-top:12px" ${gui.openSyl ? "open" : ""}><summary>📋 ${esc(sy.title)}${sy.credits ? " · " + sy.credits + " кр." : ""} — кратко о курсе</summary>
     <div class="sub" style="margin-top:8px">${sy.final ? `Итог = ${sy.weights[0] * 100}% 1-я аттестация + ${sy.weights[1] * 100}% 2-я + ${sy.weights[2] * 100}% финал` : `Итог = ${sy.weights[0] * 100}% Midterm + ${sy.weights[1] * 100}% Endterm`}</div>
     ${sy.note ? `<div class="note">${esc(sy.note)}</div>` : ""}<ul>${sy.facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul></details>`;
   const mode = gMode(gui.sub, sc);
@@ -957,12 +964,29 @@ function renderVacation() {
   el.style.display = v ? "" : "none";
   if (v) el.textContent = "🏖 Каникулы: бот не присылает уведомления" + (v.end ? " до " + parseDate(v.end).getDate() + " " + MONTHS_GEN[parseDate(v.end).getMonth()] : "") + ".";
 }
+const TAB_TITLES = { tasks: "Задания", cal: "Календарь", week: "Расписание", grades: "Баллы", more: "Ещё" };
+function renderHeader() {
+  const home = ui.tab === "today", name = state && state.user.first_name;
+  $("hello").textContent = home ? (name ? "Привет, " + name + "!" : "Привет!") : TAB_TITLES[ui.tab];
+  $("date").style.display = home ? "" : "none";
+  $("progress").style.display = home || ui.tab === "tasks" ? "" : "none";
+}
+function scrollToToday() {
+  const el = document.querySelector("#v-week h2.today");
+  window.scrollTo(0, el ? el.getBoundingClientRect().top + window.scrollY - 12 : 0);
+}
+function setTab(tab) {
+  ui.tab = tab;
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + tab));
+  if (state) { renderHeader(); renderView(tab); $("fab").classList.toggle("show", state.can_edit && (tab === "today" || tab === "tasks")); }
+  if (tab === "week") scrollToToday(); else window.scrollTo(0, 0);
+}
 function render() {
-  const name = state.user.first_name;
-  $("hello").textContent = name ? "Привет, " + name + "!" : "Привет!";
   const d = parseDate(state.today);
   $("date").textContent = WEEKDAYS[state.weekday] + ", " + d.getDate() + " " + MONTHS_GEN[d.getMonth()];
   if (!ui.calY) { ui.calY = d.getFullYear(); ui.calM = d.getMonth(); ui.calDay = state.today; }
+  renderHeader();
   renderProgress();
   renderVacation();
   Object.keys(VIEWS).forEach(k => dirty.add(k));
@@ -1115,11 +1139,7 @@ function findTask(id) { return state.tasks.concat(state.done_tasks).find(t => t.
 document.addEventListener("click", async (ev) => {
   const nav = ev.target.closest("#nav button");
   if (nav) {
-    ui.tab = nav.dataset.tab;
-    document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b === nav));
-    document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + ui.tab));
-    if (state) { renderView(ui.tab); $("fab").classList.toggle("show", state.can_edit && (ui.tab === "today" || ui.tab === "tasks")); }
-    window.scrollTo(0, 0); return;
+    setTab(nav.dataset.tab); return;
   }
   if (ev.target === $("overlay")) { closeSheet(); return; }
   const el = ev.target.closest("[data-act]");
@@ -1145,6 +1165,7 @@ document.addEventListener("click", async (ev) => {
     case "calday": ui.calDay = el.dataset.iso; render(); break;
     case "toggleyear": ui.showYear = !ui.showYear; render(); break;
     case "gmode": if (!gui.mode) gui.mode = {}; gui.mode[gui.sub] = el.dataset.v; dirty.add("grades"); renderView("grades"); break;
+    case "syllabus": gui.view = "subjects"; gui.sub = el.dataset.v; gui.openSyl = true; dirty.add("grades"); setTab("grades"); gui.openSyl = false; break;
     case "gsub": gui.sub = el.dataset.v; dirty.add("grades"); renderView("grades"); break;
     case "gview": gui.view = el.dataset.v; dirty.add("grades"); renderView("grades"); window.scrollTo(0, 0); break;
     case "gpaadd": if (gpaS.rows.length < 20) { gpaS.rows.push({ n: "", s: "", c: "" }); gpaSave(); $("gp-rows").innerHTML = gpaRowsHtml(); gpaRefresh(); } break;
