@@ -15,6 +15,7 @@ from ..config import (
 from ..constants import SUBJECTS
 from ..db import register_chat
 from ..menu_kb import keyboard as menu_keyboard
+from ..permissions import is_admin
 from ..states import LESSON_REMINDER_MINUTES
 from ..utils import SCHEDULE_OFFSET_MINUTES, TASKS_OFFSET_MINUTES, _chunk_text
 
@@ -44,7 +45,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "⚠️ Список домашних заданий — общий для всех, кто пишет этому боту: "
         "если кто-то добавит задание, его увидят все, и наоборот.\n\n"
         "Предметы: " + ", ".join(name for _code, name in SUBJECTS) + ".\n\n"
-        "⌨️ Внизу — кнопочное меню: задания, расписание, календарь, оценки и GPA, напоминания — "
+        "⌨️ Внизу — кнопочное меню: задания, расписание, календарь, силлабусы, оценки и GPA, напоминания, дни рождения, LMS и edX, анонимные сообщения — "
         "без команд (вернуть меню: /menu, скрыть: /hidemenu).\n\n"
         "Команды:\n"
         "/add — добавить задание (можно прикрепить сразу несколько фото/файлов; "
@@ -137,6 +138,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     private = update.effective_chat.type == "private"
     for i, chunk in enumerate(chunks):
         # the button menu rides on the last message; groups never get it (it would show for everyone)
-        kb = menu_keyboard("main") if private and i == len(chunks) - 1 else None
+        kb = menu_keyboard("main", admin=is_admin(update.effective_user.id)) if private and i == len(chunks) - 1 else None
         await update.message.reply_text(chunk, reply_markup=kb)
 

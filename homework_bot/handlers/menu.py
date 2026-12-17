@@ -9,17 +9,29 @@ from telegram import ReplyKeyboardRemove, Update
 from telegram.ext import ContextTypes, MessageHandler, filters
 
 from .. import menu_kb as K
+from ..config import MEDIA_DOWNLOAD_ENABLED, TRANSCRIBE_ENABLED, TRANSLATE_ENABLED
 from ..db import register_chat
+from ..permissions import is_admin
 from . import gpa as gpa_h
+from .admin import (
+    activity_cmd, backupnow_cmd, dbstatus_cmd, exportdb_cmd, lmsstatus_cmd, lmsusers_cmd, newsemester_cmd,
+    testmorning_cmd, users_cmd, viewschedule_cmd,
+)
+from .anon import anon_cmd, anon_off_cmd, anon_on_cmd
+from .audience import audience_cmd
+from .groupset import settings_cmd
+from .lms import lmsoff_cmd, lmssync_cmd
+from .lmscookie import lmscookiecourses_cmd, lmscookieoff_cmd, lmscookiesync_cmd
 from .birthdays import birthdays_cmd, nextbirthday_cmd
 from .calendar import calendar_cmd
 from .reminders import reminders_cmd
 from .roomphotos import roomphotos_cmd
 from .schedule import (
-    copyschedule_cmd, schedule_day_start, schedule_delete_cmd, schedule_today_cmd, schedule_week_cmd,
+    copyschedule_cmd, permissions_cmd, schedule_day_start, schedule_delete_cmd, schedule_today_cmd, schedule_week_cmd,
 )
 from .start import app_cmd, start
 from .syllabus import syllabus_cmd
+from .vacation import vacation_cmd
 from .tasks import all_cmd, delete_cmd, done_cmd, taskfile_cmd, today_cmd, week_cmd
 from .weather import weather_cmd
 
@@ -30,12 +42,18 @@ _SECTION_TEXT = {
     "reminders": "⏰ Напоминания — выбирай действие 👇",
     "birthdays": "🎂 Дни рождения — выбирай действие 👇",
     "grades": "🎓 Оценки и GPA — выбирай инструмент 👇",
+    "lms": "🔗 LMS и edX — дедлайны сами попадают в задания 👇",
+    "more": "✨ Ещё — выбирай действие 👇",
+    "admin": "🛠 Админ — управление ботом 👇",
 }
 
 
 def _section(name: str):
     async def show(update: Update, context: ContextTypes.DEFAULT_TYPE):
         register_chat(update)
+        if name == "admin" and not is_admin(update.effective_user.id):
+            await update.message.reply_text("Этот раздел только для администраторов бота.")
+            return
         await update.message.reply_text(_SECTION_TEXT[name], reply_markup=K.keyboard(name))
     return show
 
@@ -47,7 +65,7 @@ async def menu_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Кнопочное меню работает в личке с ботом.")
         return
     context.user_data.pop("gpa", None)
-    await update.message.reply_text(_SECTION_TEXT["main"], reply_markup=K.keyboard("main"))
+    await update.message.reply_text(_SECTION_TEXT["main"], reply_markup=K.keyboard("main", admin=is_admin(update.effective_user.id)))
 
 
 async def gpa_section_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -73,6 +91,19 @@ async def _main(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def _help(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await start(update, context)
+
+
+async def abilities_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """What the bot does without any button."""
+    lines = ["💡 Что ещё я умею — без кнопок:"]
+    if TRANSCRIBE_ENABLED:
+        lines.append("🗣 Пришли голосовое, аудио, кружок или видео — переведу речь в текст.")
+    if MEDIA_DOWNLOAD_ENABLED:
+        lines.append("⬇️ Пришли ссылку из Instagram, TikTok, X или YouTube — скачаю.")
+    if TRANSLATE_ENABLED:
+        lines.append(f"🌐 В группе ответь на сообщение «@{context.bot.username}» — переведу.")
+    lines.append("👥 В группе: /call — созвать всех, /roles — роли, /topactions — топ действий.")
+    await update.message.reply_text("\n\n".join(lines))
 
 
 async def _busy(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -116,6 +147,32 @@ ACTIONS = {
     K.G_SCALE: gpa_h.scale_cmd,
     K.G_SYL: syllabus_cmd,
     K.G_HELP: gpa_h.help_cmd,
+    K.LMS: _section("lms"),
+    K.MORE: _section("more"),
+    K.ADMIN: _section("admin"),
+    K.L_SYNC: lmssync_cmd,
+    K.L_EDX_SYNC: lmscookiesync_cmd,
+    K.L_STATUS: lmsstatus_cmd,
+    K.L_COURSES: lmscookiecourses_cmd,
+    K.L_OFF: lmsoff_cmd,
+    K.L_EDX_OFF: lmscookieoff_cmd,
+    K.M_ANON: anon_cmd,
+    K.M_ANON_OFF: anon_off_cmd,
+    K.M_ANON_ON: anon_on_cmd,
+    K.M_GROUP: settings_cmd,
+    K.M_MORNING: testmorning_cmd,
+    K.M_ABILITIES: abilities_cmd,
+    K.A_USERS: users_cmd,
+    K.A_PERMS: permissions_cmd,
+    K.A_VIEWSCH: viewschedule_cmd,
+    K.A_LMSUSERS: lmsusers_cmd,
+    K.A_ACTIVITY: activity_cmd,
+    K.A_VACATION: vacation_cmd,
+    K.A_AUDIENCE: audience_cmd,
+    K.A_DB: dbstatus_cmd,
+    K.A_BACKUP: backupnow_cmd,
+    K.A_EXPORT: exportdb_cmd,
+    K.A_SEMESTER: newsemester_cmd,
 }
 for _label in K.CONVERSATION_LABELS:
     ACTIONS.setdefault(_label, _busy)
