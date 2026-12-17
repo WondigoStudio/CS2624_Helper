@@ -100,6 +100,17 @@
   .cal-grid .day.sel i { background: var(--accent-text); }
   .cal-grid .day i.late { background: var(--danger); }
   .cal-grid .day i.allok { background: var(--ok); }
+  .cal-grid .day.off { color: var(--danger); }
+  .cal-grid .day.k-holiday, .legend .k-holiday { background: rgba(229,72,77,.24); }
+  .cal-grid .day.k-break, .legend .k-break { background: rgba(48,164,108,.24); }
+  .cal-grid .day.k-exam, .legend .k-exam { background: rgba(142,78,198,.28); }
+  .cal-grid .day.k-control, .legend .k-control { background: rgba(245,166,35,.30); }
+  .cal-grid .day.k-practice, .legend .k-practice { background: rgba(59,130,246,.24); }
+  .cal-grid .day.sel { background: var(--accent); color: var(--accent-text); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; font-size: 12px; }
+  .legend span { padding: 3px 8px; border-radius: 8px; }
+  .acad { font-size: 14px; line-height: 1.45; }
+  .acad .acnow { font-weight: 700; }
 
   /* modal */
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; z-index: 40; }
@@ -204,7 +215,7 @@ const MONTHS = ["Январь","Февраль","Март","Апрель","Ма�
 const MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
 
 let state = null;
-const ui = { tab: "today", filter: "all", open: null, showDone: false, calY: 0, calM: 0, calDay: null };
+const ui = { tab: "today", filter: "all", open: null, showDone: false, showYear: false, calY: 0, calM: 0, calDay: null };
 
 const $ = (id) => document.getElementById(id);
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -367,6 +378,60 @@ function renderTasks() {
   $("v-tasks").innerHTML = h;
 }
 
+const AC_ICONS = { holiday: "🎉", break: "🏖", exam: "📝", control: "⚡", practice: "🛠", study: "📚", intro: "👋", summer: "☀️" };
+const AC_PRIORITY = ["break", "exam", "control", "practice", "study", "intro", "summer"];
+function acPeriods(iso) {
+  return state.academic.periods.filter(p => p.start <= iso && iso <= p.end)
+    .sort((a, b) => AC_PRIORITY.indexOf(a.kind) - AC_PRIORITY.indexOf(b.kind));
+}
+function acOff(iso) { return state.academic.off_weekdays.includes((parseDate(iso).getDay() + 6) % 7); }
+function acClass(iso) {
+  if (state.academic.holidays[iso]) return "k-holiday" + (acOff(iso) ? " off" : "");
+  const p = acPeriods(iso)[0];
+  if (p && p.kind === "break") return "k-break" + (acOff(iso) ? " off" : "");
+  if (acOff(iso)) return "off";
+  return p && ["exam", "control", "practice"].includes(p.kind) ? "k-" + p.kind : "";
+}
+function acSpan(p) {
+  const f = (iso) => iso.slice(8) + "." + iso.slice(5, 7);
+  return f(p.start) + "–" + f(p.end);
+}
+function acLine(p) {
+  const now = p.start <= state.today && state.today <= p.end;
+  return `<div class="${now ? "acnow" : ""}">${AC_ICONS[p.kind]} ${acSpan(p)} ${esc(p.title)}</div>`;
+}
+function acDay(iso) {
+  const found = acPeriods(iso), holiday = state.academic.holidays[iso], lines = [];
+  if (holiday) lines.push("🎉 Праздник: " + holiday);
+  if (acOff(iso) && !(found[0] && found[0].kind === "break")) lines.push("🔴 Выходной");
+  else if (found[0] && !holiday) {
+    const study = found.find(p => p.kind === "study");
+    const week = study ? " · " + (Math.floor(Math.round((parseDate(iso) - parseDate(study.start)) / 86400000) / 7) + 1) + "-я неделя" : "";
+    lines.push(AC_ICONS[found[0].kind] + " " + found[0].title + week);
+  }
+  if (found.some(p => p.kind === "summer")) lines.push("☀️ Идёт летний семестр");
+  return lines.length ? `<div class="card acad">${lines.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : "";
+}
+function acMonth(y, m) {
+  const from = isoOf(y, m, 1), to = isoOf(y, m, new Date(y, m + 1, 0).getDate());
+  const lines = state.academic.periods.filter(p => p.start <= to && p.end >= from).map(acLine)
+    .concat(Object.keys(state.academic.holidays).sort().filter(d => d >= from && d <= to)
+      .map(d => `<div>🎉 ${d.slice(8)}.${d.slice(5, 7)} ${esc(state.academic.holidays[d])}</div>`));
+  return lines.length ? `<h2>В этом месяце</h2><div class="card acad">${lines.join("")}</div>` : "";
+}
+function acYear() {
+  let h = `<h2>${esc(state.academic.title)}<button class="link" data-act="toggleyear">${ui.showYear ? "Скрыть" : "Показать"}</button></h2>`;
+  if (!ui.showYear) return h;
+  let section = null, body = "";
+  state.academic.periods.forEach(p => {
+    if (p.section !== section) { section = p.section; body += `<h2>${esc(section)}</h2>`; }
+    body += acLine(p);
+  });
+  body += "<h2>Праздники</h2>" + Object.keys(state.academic.holidays).sort()
+    .map(d => `<div>🎉 ${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)} ${esc(state.academic.holidays[d])}</div>`).join("");
+  return h + `<div class="card acad">${body}</div>`;
+}
+
 function renderCal() {
   const y = ui.calY, m = ui.calM;
   const all = state.tasks.map(t => Object.assign({ fin: false }, t)).concat(state.done_tasks.map(t => Object.assign({ fin: true }, t)));
@@ -383,14 +448,17 @@ function renderCal() {
       const hasTodo = list.some(t => !t.fin), late = list.some(t => !t.fin && t.overdue);
       dot = `<i class="${late ? "late" : (hasTodo ? "" : "allok")}"></i>`;
     }
-    h += `<button class="day ${iso === state.today ? "today" : ""} ${iso === ui.calDay ? "sel" : ""}" data-act="calday" data-iso="${iso}">${d}${dot}</button>`;
+    h += `<button class="day ${acClass(iso)} ${iso === state.today ? "today" : ""} ${iso === ui.calDay ? "sel" : ""}" data-act="calday" data-iso="${iso}">${d}${dot}</button>`;
   }
   h += "</div>";
+  h += `<div class="legend"><span class="k-holiday">🎉 праздник</span><span class="k-break">🏖 каникулы</span><span class="k-control">⚡ рубежка</span><span class="k-exam">📝 сессия</span><span class="k-practice">🛠 практика</span><span style="color:var(--danger)">красное число: выходной</span></div>`;
   if (ui.calDay) {
     const list = byDate[ui.calDay] || [], d = parseDate(ui.calDay);
     h += `<h2>${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${state.can_edit ? `<button class="link" data-act="newtask" data-date="${ui.calDay}">+ Добавить</button>` : ""}</h2>`;
+    h += acDay(ui.calDay);
     h += list.length ? list.map(t => taskCard(t, t.fin)).join("") : `<div class="card empty">Заданий на этот день нет 🎉</div>`;
   }
+  h += acMonth(y, m) + acYear();
   $("v-cal").innerHTML = h;
 }
 
@@ -1075,6 +1143,7 @@ document.addEventListener("click", async (ev) => {
     case "delbday": confirmDo("Удалить этот день рождения у всех?", () => act("/api/bday/delete", { id }, "Удалено")); break;
     case "calnav": { const d = new Date(ui.calY, ui.calM + Number(el.dataset.d), 1); ui.calY = d.getFullYear(); ui.calM = d.getMonth(); ui.calDay = null; render(); break; }
     case "calday": ui.calDay = el.dataset.iso; render(); break;
+    case "toggleyear": ui.showYear = !ui.showYear; render(); break;
     case "gmode": if (!gui.mode) gui.mode = {}; gui.mode[gui.sub] = el.dataset.v; dirty.add("grades"); renderView("grades"); break;
     case "gsub": gui.sub = el.dataset.v; dirty.add("grades"); renderView("grades"); break;
     case "gview": gui.view = el.dataset.v; dirty.add("grades"); renderView("grades"); window.scrollTo(0, 0); break;
