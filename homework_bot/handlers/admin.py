@@ -9,6 +9,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
+from .. import academic
 from ..config import DATABASE_URL_BACKUP2, DATABASE_URL_BACKUP3, SHARED_TASKS_ID
 from ..constants import LEGACY_SUBJECT_CODES, SUBJECT_NAME, SUBJECTS, WEEKDAY_EMOJI, WEEKDAY_NAMES_FULL_RU
 from ..activity import describe, flush_now
@@ -171,6 +172,9 @@ async def viewschedule_chosen(update: Update, context: ContextTypes.DEFAULT_TYPE
 
 async def testmorning_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     register_chat(update)
+    day_off = academic.no_classes(today_kz())
+    if day_off:
+        await update.message.reply_text(f"Сегодня утренняя рассылка пар молчит. {day_off}. Ниже — как она выглядит в учебный день.")
     sent = await send_morning_schedule_for_chat(context.bot, update.effective_chat.id)
     if not sent:
         weekday = now_kz().weekday()

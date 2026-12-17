@@ -6,6 +6,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes, ConversationHandler
 
+from .. import academic
 from ..constants import ALL_USERS_SENTINEL, SUBJECT_NAME, WEEKDAY_EMOJI, WEEKDAY_NAMES_FULL_RU, WEEKDAY_NAMES_RU
 from ..db import (
     add_lesson,
@@ -222,6 +223,10 @@ async def schedule_today_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE)
       await update.message.reply_text("У вас нет доступа к просмотру расписания.")
       return
     register_chat(update)
+    day_off = academic.no_classes(now_kz().date())
+    if day_off:
+        await update.message.reply_text(f"🎉 Сегодня пар нет. {day_off}.")
+        return
     weekday = now_kz().weekday()
     rows = get_lessons(update.effective_chat.id, weekday)
     if not rows:

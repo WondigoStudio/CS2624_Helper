@@ -24,7 +24,9 @@ def _viewer(update: Update):
 
 
 def _month_text(year: int, month: int) -> str:
-    parts = [f"{MONTH_NAMES_RU[month]} {year}", academic.month_summary(year, month),
+    today = today_kz()
+    soon = "\n".join(academic.countdown(today)) if (year, month) == (today.year, today.month) else ""
+    parts = [f"{MONTH_NAMES_RU[month]} {year}", soon, academic.month_summary(year, month),
              "Нажми на день, чтобы посмотреть задания."]
     return "\n\n".join(p for p in parts if p)
 
