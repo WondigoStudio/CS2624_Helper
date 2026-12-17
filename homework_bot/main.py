@@ -353,14 +353,15 @@ def main():
     )
 
     addroomphoto_conv = ConversationHandler(
-        entry_points=[CommandHandler("addroomphoto", addroomphoto_start)],
+        entry_points=[CommandHandler("addroomphoto", addroomphoto_start), MessageHandler(menu_entry(K.S_PHOTO_ADD), addroomphoto_start)],
+        allow_reentry=True,
         states={
             PHOTO_TARGET_USER: [CallbackQueryHandler(addroomphoto_target_chosen, pattern="^phtgt:")],
             PHOTO_ROOM_NAME: [MessageHandler(TEXT_INPUT, addroomphoto_room_typed)],
             PHOTO_WAITING: [
                 MessageHandler(filters.PHOTO, addroomphoto_photo_received),
                 MessageHandler(filters.Document.IMAGE, addroomphoto_document_received),
-                MessageHandler(~filters.COMMAND, addroomphoto_not_a_photo),
+                MessageHandler(~filters.COMMAND & ~MENU_TEXT, addroomphoto_not_a_photo),
             ],
         },
         fallbacks=[CommandHandler("cancel", schedule_cancel)],
@@ -449,7 +450,7 @@ def main():
     )
 
     lmscookie_conv = ConversationHandler(
-        entry_points=[CommandHandler("lmscookie", lmscookie_start)],
+        entry_points=[CommandHandler("lmscookie", lmscookie_start), MessageHandler(menu_entry(K.L_EDX), lmscookie_start)],
         allow_reentry=True,
         states={
             EDX_COOKIE: [MessageHandler(TEXT_INPUT, lmscookie_typed)],
@@ -486,6 +487,9 @@ def main():
     app.add_handler(CallbackQueryHandler(reminder_delete_chosen, pattern="^remdel:"))
     app.add_handler(CallbackQueryHandler(reminder_snooze_chosen, pattern="^remsnooze:"))
     app.add_handler(CallbackQueryHandler(reminder_confirm_chosen, pattern="^remconfirm:"))
+    # before the menu router: their menu buttons must reach the dialog first
+    app.add_handler(lms_conv)
+    app.add_handler(lmscookie_conv)
     app.add_handler(addbirthday_conv)
     app.add_handler(importbirthdays_conv)
     # button menu (its dialog buttons are entry points of the conversations above) + GPA tools
@@ -533,10 +537,8 @@ def main():
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & ~MENU_TEXT & filters.ChatType.PRIVATE, vacation_text), group=3)
     app.add_handler(CommandHandler("newsemester", newsemester_cmd))
     app.add_handler(CallbackQueryHandler(newsemester_callback, pattern="^nsem:"))
-    app.add_handler(lms_conv)
     app.add_handler(CommandHandler("lmsoff", lmsoff_cmd))
     app.add_handler(CommandHandler("lmssync", lmssync_cmd))
-    app.add_handler(lmscookie_conv)
     app.add_handler(CommandHandler("lmscookieoff", lmscookieoff_cmd))
     app.add_handler(CommandHandler("lmscookiesync", lmscookiesync_cmd))
     app.add_handler(CommandHandler("lmscookiecourses", lmscookiecourses_cmd))
