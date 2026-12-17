@@ -1,6 +1,12 @@
-"""/start — the welcome message and command list."""
+"""/start — the welcome message and command list.
+
+Sent as one Telegram rich message (Bot API 10.1: headings and collapsible sections).
+If Telegram rejects it, the same content goes out as ordinary text messages."""
+
+import html
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
+from telegram.error import BadRequest, EndPointNotFound
 from telegram.ext import ContextTypes
 
 from ..config import (
@@ -11,6 +17,7 @@ from ..config import (
     SCHEDULE_MINUTE,
     TRANSCRIBE_ENABLED,
     TRANSLATE_ENABLED,
+    logger,
 )
 from ..constants import SUBJECTS
 from ..db import register_chat
@@ -38,106 +45,143 @@ async def app_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
+def _sections(bot_username: str, admin: bool) -> list:
+    """[(title, [lines])] — one source for both the rich and the plain version."""
+    daily = f"{SCHEDULE_HOUR:02d}:{SCHEDULE_MINUTE:02d}"
+    tasks_time = f"{REMINDER_HOUR:02d}:{REMINDER_MINUTE:02d}"
+    sections = [
+        ("📚 Задания", [
+            "/add — добавить (можно с фото и файлами, длинное описание бот сам оформит)",
+            "/today — сдать сегодня",
+            "/week — сдать на этой неделе",
+            "/all — все предстоящие",
+            "/done — отметить выполненным (только у тебя)",
+            "/edittask — изменить текст, срок или вложения",
+            "/delete — удалить",
+            "/taskfile — вложения задания",
+            "/lms — дедлайны из LMS сами попадают в список (проверка каждые 30 минут)",
+            "/lmssync — обновить LMS сразу",
+            "/lmsoff — отключить LMS",
+        ]),
+        ("🗓 Пары и кабинеты", [
+            "/schedule — на сегодня",
+            "/schedule_week — на неделю",
+            "/schedule_day — на выбранный день, с фото кабинетов",
+            "/schedule_add — добавить пару",
+            "/editschedule — изменить пару",
+            "/schedule_delete — удалить пару",
+            "/copyschedule — скопировать расписание другому человеку",
+            "/addroomphoto — прикрепить фото к кабинету",
+            "/roomphotos — кабинеты с фото",
+            "/testphoto — проверить сохранённое фото",
+            "/testmorning — прислать утреннюю рассылку прямо сейчас",
+        ]),
+        ("📅 Календарь, напоминания, дни рождения", [
+            "/calendar — месяц кнопками: задания, каникулы, сессии и праздники, весь учебный год",
+            "/remind — новое напоминание: разовое, ежедневное или еженедельное",
+            "/reminders — мои напоминания",
+            "/addbirthday — добавить день рождения",
+            "/importbirthdays — добавить сразу списком",
+            "/birthdays — все дни рождения",
+            "/nextbirthday — ближайший",
+        ]),
+        ("🎓 Учёба", [
+            "/syllabus — силлабусы кратко: оценивание, сроки, правила",
+            "/gpa — калькуляторы GPA и посещаемости",
+            "Предметы: " + ", ".join(name for _code, name in SUBJECTS) + ".",
+        ]),
+        ("🔔 Что я присылаю сам", [
+            f"В группах: расписание и фото кабинетов в {daily}, задания на сегодня и завтра в {tasks_time} "
+            "(время Казахстана).",
+            f"В личке: расписание за {SCHEDULE_OFFSET_MINUTES} минут, а задания за {TASKS_OFFSET_MINUTES} минут "
+            "до твоей первой пары.",
+            f"Перед каждой парой — за {LESSON_REMINDER_MINUTES} минут.",
+            "Перед дедлайном, у которого есть время, — за час.",
+            "В праздники и каникулы расписание, напоминания о парах и опрос не приходят.",
+            "/sethere — (админам группы) выбрать топик для рассылок",
+        ]),
+    ]
+    extra = [
+        "/app — мини-приложение (в личке)",
+        "/weather — погода, можно с городом: /weather Алматы",
+    ]
+    if TRANSCRIBE_ENABLED:
+        extra.append("🎙 Пришли голосовое, аудио, кружок или видео — расшифрую в текст.")
+    if TRANSLATE_ENABLED:
+        extra.append(
+            f"🌐 Перевод: ответь на сообщение и упомяни @{bot_username} (на русский; другой язык — допиши после "
+            f"упоминания). В любом чате: @{bot_username} en: привет."
+        )
+    extra.append("🎭 Ответь на чьё-то сообщение словом «обнять», «погладить» и т.п. — будет сценка.")
+    extra.append("/topactions — топ по чату")
+    sections.append(("✨ Ещё", extra))
+    if admin:
+        sections.append(("🛠 Для админа", [
+            "/permissions — кому можно задания, расписание, LMS",
+            "/users — кто писал боту",
+            "/viewschedule — расписание любого пользователя",
+            "/lmsusers — кто подключил LMS",
+            "/exportdb — бэкап базы",
+            "/dbstatus — какая база активна",
+            "/backupnow — перенести данные в резерв сейчас",
+        ]))
+    return sections
+
+
+_SHARED = "Список заданий общий: что добавил один, увидят все."
+
+
+def _menu_hint(private: bool) -> str:
+    if private:
+        return "Всё есть в кнопках внизу. Вернуть их — /menu, скрыть — /hidemenu."
+    return "В личке со мной есть кнопочное меню."
+
+
+def _rich_text(sections: list, private: bool) -> str:
+    e = html.escape
+    parts = [
+        "<h2>👋 Привет!</h2>",
+        "<p>Помогу не забывать про домашку, пары и дедлайны.</p>",
+        f"<blockquote>⚠️ {e(_SHARED)}</blockquote>",
+        f"<p>⌨️ {e(_menu_hint(private))}</p>",
+        "<hr/>",
+        "<h3>Что я умею</h3>",
+    ]
+    for title, lines in sections:
+        items = "".join(f"<li>{e(line)}</li>" for line in lines)
+        parts.append(f"<details><summary><b>{e(title)}</b></summary><ul>{items}</ul></details>")
+    parts.append("<footer>Нажми на раздел, чтобы раскрыть его.</footer>")
+    return "".join(parts)
+
+
+def _plain_text(sections: list, private: bool) -> str:
+    blocks = [f"👋 Привет! Помогу не забывать про домашку, пары и дедлайны.\n\n⚠️ {_SHARED}\n⌨️ {_menu_hint(private)}"]
+    blocks += [title + "\n" + "\n".join(lines) for title, lines in sections]
+    return "\n\n".join(blocks)
+
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     register_chat(update)
-    text = (
-        "Привет! Я помогу не забывать про домашние задания.\n\n"
-        "⚠️ Список домашних заданий — общий для всех, кто пишет этому боту: "
-        "если кто-то добавит задание, его увидят все, и наоборот.\n\n"
-        "Предметы: " + ", ".join(name for _code, name in SUBJECTS) + ".\n\n"
-        "⌨️ Внизу — кнопочное меню: задания, расписание, календарь, силлабусы, оценки и GPA, напоминания, дни рождения, LMS и edX, анонимные сообщения — "
-        "без команд (вернуть меню: /menu, скрыть: /hidemenu).\n\n"
-        "Команды:\n"
-        "/add — добавить задание (можно прикрепить сразу несколько фото/файлов; "
-        "длинное описание бот сам структурирует жирным/курсивом)\n"
-        "/today — что сдавать сегодня\n"
-        "/week — что сдавать на этой неделе\n"
-        "/all — все предстоящие задания\n"
-        "/done — отметить задание выполненным (только у тебя, у остальных оно остаётся)\n"
-        "/delete — удалить задание\n"
-        "/edittask — изменить задание (предмет/текст/описание/дату/время/вложения — можно добавлять несколько)\n"
-        "/taskfile — показать все вложения (фото/файлы) у задания\n"
-        "/lms — подключить свой календарь LMS: дедлайны сами попадают в список заданий (проверка каждые 30 минут; /lmsoff — отключить, /lmssync — обновить сразу)\n"
-        "/weather — погода сейчас (по умолчанию Астана; можно город: /weather Алматы)\n"
-        "/app — открыть мини-приложение (задания с формой добавления, календарь, расписание, дни рождения — в одном окне, в личке)\n"
-        "/syllabus — силлабусы кратко: схема оценивания, сроки, правила (калькулятор баллов — во вкладке «Баллы» в /app)\n"
-        "/gpa — оценки и GPA: калькулятор семестра, кумулятивный GPA, конвертер балл→GPA, посещаемость (то же — в приложении, «Баллы» → «GPA»)\n"
-        "/calendar — календарь месяца кнопками: зелёная — свободный день, "
-        "красная — есть задание, синяя — сегодня. Нажми на день — покажу "
-        "что на него задано. Каникулы, сессии, рубежки, праздники и выходные отмечены значками; "
-        "кнопка «🎓 Весь учебный год» — всё расписание года\n\n"
-        "Личные напоминания:\n"
-        "/remind — добавить напоминание (через 15 мин/час/3 часа, завтра утром, "
-        "каждый день, каждую неделю или своя дата и время)\n"
-        "/reminders — список твоих напоминаний и удаление\n\n"
-        "Дни рождения:\n"
-        "/addbirthday — добавить день рождения (себе или другому)\n"
-        "/importbirthdays — добавить сразу списком (вставь таблицу/список "
-        "одним сообщением — сам найду имя и дату в каждой строке)\n"
-        "/birthdays — список всех дней рождения, ближайший — первым "
-        "(кнопками можно отфильтровать: неделя/2 недели/месяц/все)\n"
-        "/nextbirthday — только ближайший день рождения\n\n"
-        "Расписание пар и кабинеты:\n"
-        "/schedule_add — добавить пару в расписание (день недели → предмет → время → кабинет)\n"
-        "/schedule — расписание на сегодня\n"
-        "/schedule_week — расписание на всю неделю\n"
-        "/schedule_day — расписание на выбранный день недели + фото кабинетов\n"
-        "/copyschedule — скопировать расписание (своё или чужое, с фото кабинетов) другому человеку; админ выбирает кому, остальные — себе\n"
-        "/schedule_delete — удалить пару из расписания (админ выбирает чьё)\n"
-        "/editschedule — изменить пару (день/предмет/время/кабинет; админ может менять и чужие расписания)\n"
-        "/addroomphoto — прикрепить фото (карту/фото) к кабинету\n"
-        "/roomphotos — список кабинетов с сохранённым фото\n"
-        "/testphoto — сразу прислать сохранённое фото кабинета (проверить, что оно сохранилось)\n"
-        "/testmorning — прогнать утреннюю рассылку расписания+фото прямо сейчас, "
-        "не дожидаясь 07:30\n"
-        "/sethere — (админам группы) в группе с топиками: напиши в нужном топике, и расписание/погода/задания/опрос будут приходить туда\n"
-        "/permissions — (только для админа) панель прав: кому можно задания, расписание, LMS (по отдельности)\n"
-        "/users — (только для админа) список пользователей, писавших боту\n"
-        "/viewschedule — (только для админа) посмотреть расписание любого "
-        "пользователя\n"
-        "/lmsusers — (только для админа) кто подключил календарь LMS (без ссылок)\n"
-        "/exportdb — (только для админа, в личке) скачать бэкап всей базы файлом на компьютер\n"
-        "/dbstatus — (только для админа) какая база данных сейчас активна и "
-        "настроено ли резервирование\n"
-        "/backupnow — (только для админа) перенести данные в резервные базы "
-        "прямо сейчас, не дожидаясь расписания\n\n"
-        f"В группах каждый день в {REMINDER_HOUR:02d}:{REMINDER_MINUTE:02d} по времени "
-        f"Казахстана (UTC+5) я присылаю напоминание о заданиях на сегодня и завтра, "
-        f"а в {SCHEDULE_HOUR:02d}:{SCHEDULE_MINUTE:02d} — расписание на сегодня и фото "
-        "кабинетов, если они сохранены.\n"
-        f"В личных чатах эти два сообщения подстраиваются под твоё расписание: "
-        f"расписание приходит за {SCHEDULE_OFFSET_MINUTES} минут, а задания — за "
-        f"{TASKS_OFFSET_MINUTES} минут до твоей первой пары сегодня (если пар на сегодня "
-        f"нет — как обычно, в {SCHEDULE_HOUR:02d}:{SCHEDULE_MINUTE:02d}/"
-        f"{REMINDER_HOUR:02d}:{REMINDER_MINUTE:02d}).\n"
-        "⏰ А ещё за час до дедлайна любого задания (у которого указано время) "
-        "я сам напишу во все чаты — группы и личку — где знаю людей.\n"
-        f"Плюс за {LESSON_REMINDER_MINUTES} минут до каждой пары пришлю короткое напоминание."
-    )
-    if TRANSCRIBE_ENABLED:
-        text += (
-            "\n\n🎙 Ещё умею: пришли голосовое, аудио, кружок или видео — расшифрую "
-            "речь в текст автоматически, без команд."
-        )
-    if TRANSLATE_ENABLED:
-        text += (
-            f"\n🌐 И перевожу: ответь на любое сообщение (реплаем) и упомяни меня "
-            f"через @{context.bot.username} в тексте ответа — переведу его на русский. "
-            f"Хочешь другой язык — допиши его после упоминания: "
-            f"«@{context.bot.username} английский».\n"
-            f"А ещё можно вызвать меня где угодно, даже там, где меня нет в чате — "
-            f"просто напиши @{context.bot.username} и текст в любом окне ввода Telegram "
-            f"(на русский), или с языком в начале: «en: hello», «испанский| hello»."
-        )
-    text += (
-        "\n\n🎭 Ещё есть весёлые команды: ответь на чьё-нибудь сообщение словом вроде "
-        "«обнять», «погладить», «ударить», «поцеловать» и т.п. (всего 30 штук) — "
-        "пришлю шуточную сценку с вашими именами. /topactions — топ по чату."
-    )
-    chunks = _chunk_text(text)
+    message = update.message
     private = update.effective_chat.type == "private"
+    admin = is_admin(update.effective_user.id)
+    # the admin list and the button menu are for private chats only: in a group everyone would see them
+    sections = _sections(context.bot.username, admin and private)
+    keyboard = menu_keyboard("main", admin=admin) if private else None
+
+    request = {"chat_id": message.chat_id, "rich_message": {"html": _rich_text(sections, private)}}
+    if keyboard:
+        request["reply_markup"] = keyboard
+    if message.is_topic_message:
+        request["message_thread_id"] = message.message_thread_id
+    try:
+        # python-telegram-bot has no send_rich_message method yet, so the API is called directly
+        await context.bot.do_api_request("sendRichMessage", api_kwargs=request)
+        return
+    except (BadRequest, EndPointNotFound) as exc:
+        logger.warning("/start: rich message rejected, sending plain text: %s", exc)
+
+    chunks = _chunk_text(_plain_text(sections, private))
     for i, chunk in enumerate(chunks):
-        # the button menu rides on the last message; groups never get it (it would show for everyone)
-        kb = menu_keyboard("main", admin=is_admin(update.effective_user.id)) if private and i == len(chunks) - 1 else None
-        await update.message.reply_text(chunk, reply_markup=kb)
+        await message.reply_text(chunk, reply_markup=keyboard if i == len(chunks) - 1 else None)
 
