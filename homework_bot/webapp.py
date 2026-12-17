@@ -440,7 +440,7 @@ def act_lesson_delete(user, body):
 
 
 def act_absence(user, body):
-    """Marks (or unmarks) one of the person's own lessons on a given day as missed."""
+    """Marks one of the person's own lessons on a given day as missed or late, or removes the mark."""
     try:
         lesson = get_lesson(int(body.get("lesson_id", 0)))
         day = date.fromisoformat(str(body.get("date")))
@@ -448,10 +448,23 @@ def act_absence(user, body):
         raise ApiError(400, "bad_request")
     if not lesson or lesson["chat_id"] != user["id"]:
         raise ApiError(404, "not_found")
-    missed = bool(body.get("missed"))
-    if missed and (day > today_kz() or day.weekday() != lesson["weekday"] or not attendance.is_teaching_day(day)):
+    status = body.get("status") or None
+    if status not in (None, "absent", "late"):
+        raise ApiError(400, "bad_request")
+    if status and (day > today_kz() or day.weekday() != lesson["weekday"] or not attendance.is_teaching_day(day)):
         raise ApiError(400, "bad_date")
-    set_absence(user["id"], day.isoformat(), lesson["time"], lesson["subject"], missed)
+    set_absence(user["id"], day.isoformat(), lesson["time"], lesson["subject"], status)
+    return {"ok": True}
+
+
+def act_attendance_set(user, body):
+    """The person corrects how many absences and latenesses they have in a subject."""
+    try:
+        absent, late = int(body.get("absent")), int(body.get("late"))
+    except (TypeError, ValueError):
+        raise ApiError(400, "bad_request")
+    if not attendance.set_totals(user["id"], str(body.get("subject")), absent, late, today_kz()):
+        raise ApiError(400, "too_big")
     return {"ok": True}
 
 
@@ -576,6 +589,7 @@ _ROUTES = {
     "/api/lesson/delete": act_lesson_delete,
     "/api/bday/add": act_bday_add,
     "/api/absence": act_absence,
+    "/api/attendance/set": act_attendance_set,
     "/api/bday/delete": act_bday_delete,
 }
 

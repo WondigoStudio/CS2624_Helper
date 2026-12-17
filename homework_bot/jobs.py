@@ -10,13 +10,14 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
-from . import academic, audience, vacation
+from . import academic, attendance, audience, vacation
 from .config import DATABASE_URL_BACKUP2, DATABASE_URL_BACKUP3, SHARED_TASKS_ID, logger
 from .constants import SUBJECT_NAME, WEEKDAY_NAMES_FULL_RU
 from .handlers.weather import morning_weather_text
 from .lms_sync import sync_all_feeds
 from .lms_edx import sync_all_edx
 from .db import (
+    save_attendance_poll,
     all_chat_ids,
     chats_with_flag_off,
     bump_reminder_nag,
@@ -115,7 +116,7 @@ async def send_morning_poll_job(context: ContextTypes.DEFAULT_TYPE):
         conn.close()
 
     # 2. Выполняем асинхронную отправку сообщений без открытых транзакций БД
-    options = ["Да", "Заболел(а)", "Опаздываю", "Нет"]
+    options = attendance.POLL_OPTIONS
 
     for chat_id in chat_ids:
         try:
@@ -127,6 +128,7 @@ async def send_morning_poll_job(context: ContextTypes.DEFAULT_TYPE):
                 options=options,
                 is_anonymous=False,
             )
+            save_attendance_poll(poll_msg.poll.id, today_kz().isoformat())
 
             # Закрепление опроса
             try:
@@ -160,7 +162,8 @@ async def send_morning_poll_job(context: ContextTypes.DEFAULT_TYPE):
                     f'<a href="tg://user?id={uid}">{html.escape(name)}</a>'
                     for uid, name in users_to_tag.items()
                 ]
-                call_text = "📢 <b>Пройдите утренний опрос:</b>\n" + " ".join(mentions)
+                call_text = ("📢 <b>Пройдите утренний опрос:</b>\n" + " ".join(mentions)
+                             + "\n\n<i>«Нет», «Заболел(а)» и «Опаздываю» попадут в ваш учёт пропусков. Поправить можно в /app.</i>")
                 await context.bot.send_message(chat_id=chat_id, **_topic(chat_id), text=call_text, parse_mode=ParseMode.HTML)
 
         except Exception as e:

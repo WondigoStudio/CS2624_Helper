@@ -17,6 +17,7 @@ from telegram.ext import (
     Application,
     CallbackQueryHandler,
     CommandHandler,
+    PollAnswerHandler,
     ConversationHandler,
     InlineQueryHandler,
     MessageHandler,
@@ -181,6 +182,7 @@ from .handlers.roomphotos import (
     testphoto_chosen,
     testphoto_cmd,
 )
+from .handlers.attendance import morning_poll_answer
 from .handlers.calendar import (
     academic_year,
     calendar_cmd,
@@ -514,6 +516,7 @@ def main():
     app.add_handler(CallbackQueryHandler(private_task_description, pattern="^etaskdesc:"))
     app.add_handler(CallbackQueryHandler(private_task_file, pattern="^etaskfile:"))
     app.add_handler(CommandHandler("calendar", calendar_cmd))
+    app.add_handler(PollAnswerHandler(morning_poll_answer))
     app.add_handler(CommandHandler("syllabus", syllabus_cmd))
     app.add_handler(CallbackQueryHandler(syllabus_callback, pattern="^syl:"))
     app.add_handler(CallbackQueryHandler(calendar_nav, pattern="^cal:"))

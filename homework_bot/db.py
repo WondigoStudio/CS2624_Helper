@@ -634,7 +634,35 @@ def init_db(target_url: str = None):
             date TEXT NOT NULL,
             time TEXT NOT NULL,
             subject TEXT NOT NULL,
+            kind TEXT NOT NULL DEFAULT 'absent',
+            source TEXT NOT NULL DEFAULT 'manual',
             PRIMARY KEY (user_id, date, time, subject)
+        )
+        """
+    )
+    absence_cols = _existing_columns(conn, "absences")
+    if "kind" not in absence_cols:
+        conn.execute("ALTER TABLE absences ADD COLUMN kind TEXT NOT NULL DEFAULT 'absent'")
+    if "source" not in absence_cols:
+        conn.execute("ALTER TABLE absences ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS attendance_adjust (
+            user_id BIGINT NOT NULL,
+            term TEXT NOT NULL,
+            attestation INTEGER NOT NULL,
+            subject TEXT NOT NULL,
+            absent INTEGER NOT NULL DEFAULT 0,
+            late INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, term, attestation, subject)
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS attendance_polls (
+            poll_id TEXT PRIMARY KEY,
+            date TEXT NOT NULL
         )
         """
     )
@@ -1499,7 +1527,7 @@ _MIRROR_TABLES = [
     "tasks", "task_attachments", "task_done", "lms_synced", "lms_feeds", "edx_cookies", "chats", "schedule", "room_photos", "actions",
     "schedule_allowed_users", "user_perms", "report_settings", "group_members", "report_chats",
     "reminders", "birthdays", "chat_threads", "grades", "anon_messages", "anon_blocks", "anon_optout", "group_settings", "group_roles", "group_flags", "bot_settings", "chat_send",
-    "absences",
+    "absences", "attendance_adjust", "attendance_polls",
 ]
 
 
@@ -2055,17 +2083,73 @@ def set_poll_enabled(chat_id: int, on: bool):
 def get_absences(user_id: int) -> list:
     conn = db()
     rows = conn.execute(
-        "SELECT date, time, subject FROM absences WHERE user_id = ? ORDER BY date, time", (user_id,)
+        "SELECT date, time, subject, kind, source FROM absences WHERE user_id = ? ORDER BY date, time", (user_id,)
     ).fetchall()
     conn.close()
     return rows
 
 
-def set_absence(user_id: int, date_iso: str, time_str: str, subject: str, missed: bool):
+_DELETE_MARK = "DELETE FROM absences WHERE user_id = ? AND date = ? AND time = ? AND subject = ?"
+_INSERT_MARK = "INSERT INTO absences (user_id, date, time, subject, kind, source) VALUES (?, ?, ?, ?, ?, ?)"
+
+
+def set_absence(user_id: int, date_iso: str, time_str: str, subject: str, kind: str = None):
+    """kind: "absent", "late", or None to remove the mark."""
     conn = db()
-    key = (user_id, date_iso, time_str, subject)
-    conn.execute("DELETE FROM absences WHERE user_id = ? AND date = ? AND time = ? AND subject = ?", key)
-    if missed:
-        conn.execute("INSERT INTO absences (user_id, date, time, subject) VALUES (?, ?, ?, ?)", key)
+    conn.execute(_DELETE_MARK, (user_id, date_iso, time_str, subject))
+    if kind:
+        conn.execute(_INSERT_MARK, (user_id, date_iso, time_str, subject, kind, "manual"))
     conn.commit()
     conn.close()
+
+
+def replace_poll_marks(user_id: int, date_iso: str, lessons: list, kind: str):
+    """Replaces what the poll had marked that day; a lesson marked by hand keeps its mark."""
+    conn = db()
+    conn.execute("DELETE FROM absences WHERE user_id = ? AND date = ? AND source = 'poll'", (user_id, date_iso))
+    taken = {
+        (r["time"], r["subject"]) for r in conn.execute(
+            "SELECT time, subject FROM absences WHERE user_id = ? AND date = ?", (user_id, date_iso)).fetchall()
+    }
+    for time_str, subject in dict.fromkeys(lessons):
+        if (time_str, subject) not in taken:
+            conn.execute(_INSERT_MARK, (user_id, date_iso, time_str, subject, kind, "poll"))
+    conn.commit()
+    conn.close()
+
+
+def get_adjustments(user_id: int, term: str) -> list:
+    conn = db()
+    rows = conn.execute(
+        "SELECT attestation, subject, absent, late FROM attendance_adjust WHERE user_id = ? AND term = ?",
+        (user_id, term),
+    ).fetchall()
+    conn.close()
+    return rows
+
+
+def save_adjustment(user_id: int, term: str, attestation: int, subject: str, absent: int, late: int):
+    conn = db()
+    key = (user_id, term, attestation, subject)
+    conn.execute(
+        "DELETE FROM attendance_adjust WHERE user_id = ? AND term = ? AND attestation = ? AND subject = ?", key)
+    conn.execute(
+        "INSERT INTO attendance_adjust (user_id, term, attestation, subject, absent, late) VALUES (?, ?, ?, ?, ?, ?)",
+        key + (absent, late))
+    conn.commit()
+    conn.close()
+
+
+def save_attendance_poll(poll_id: str, date_iso: str):
+    conn = db()
+    conn.execute("DELETE FROM attendance_polls WHERE poll_id = ?", (poll_id,))
+    conn.execute("INSERT INTO attendance_polls (poll_id, date) VALUES (?, ?)", (poll_id, date_iso))
+    conn.commit()
+    conn.close()
+
+
+def attendance_poll_date(poll_id: str):
+    conn = db()
+    row = conn.execute("SELECT date FROM attendance_polls WHERE poll_id = ?", (poll_id,)).fetchone()
+    conn.close()
+    return row["date"] if row else None
