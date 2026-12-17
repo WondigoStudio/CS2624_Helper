@@ -3,7 +3,8 @@
 The number of classes comes from the person's own timetable laid over the teaching weeks of
 the current trimester (holidays excluded). Some syllabi count the limit per attestation,
 so "left" is the stricter of the trimester and the current attestation.
-A lateness costs LATE_WEIGHT of a missed lesson. Marks come from the Mini App or from the
+A lateness costs LATE_WEIGHT of a missed lesson, unless the syllabus sets its own rule
+(`lates_per_absence`: that many latenesses make one absence). Marks come from the Mini App or from the
 morning poll in the group; totals can also be corrected by hand.
 """
 
@@ -15,6 +16,7 @@ from .db import (
     get_absences, get_adjustments, get_lessons, replace_poll_marks, save_adjustment,
 )
 from .gpa import attendance as limit_math
+from .syllabi import SYLLABI
 
 
 LATE_WEIGHT = 0.5  # one point of two
@@ -64,6 +66,7 @@ def report(user_id: int, today: date) -> dict:
     for code in dict.fromkeys(r["subject"] for r in lessons):
         weekdays = [r["weekday"] for r in lessons if r["subject"] == code]
         mine = [m for m in marks if m["subject"] == code]
+        per = SYLLABI.get(code, {}).get("lates_per_absence")
 
         def count(a, b, parts):
             total = sum(weekdays.count(d.weekday()) for d in _days(a, b) if is_teaching_day(d))
@@ -74,7 +77,8 @@ def report(user_id: int, today: date) -> dict:
                 marked = sum(m["kind"] == kind and a.isoformat() <= m["date"] <= b.isoformat() for m in mine)
                 fixed = sum(f[kind] for f in fixes if f["subject"] == code and f["attestation"] in parts)
                 n[kind] = max(0, marked + fixed)
-            used = min(total, n["absent"] + n["late"] * LATE_WEIGHT)
+            late_cost = n["late"] // per if per else n["late"] * LATE_WEIGHT
+            used = min(total, n["absent"] + late_cost)
             return dict(limit_math(total, used), **n)
 
         whole = count(first, last, (0, 1))
@@ -91,6 +95,7 @@ def report(user_id: int, today: date) -> dict:
             "total": whole["total"],
             "absent": whole["absent"],
             "late": whole["late"],
+            "lates_per_absence": per,
             "left": max(left, 0),
             "attestation": current + 1,
             "status": "bad" if exceeded else "edge" if left <= 1 and whole["missed"] else "ok",
