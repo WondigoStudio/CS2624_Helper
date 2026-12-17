@@ -43,8 +43,11 @@
   .pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
     background: var(--bg2); color: var(--hint); white-space: nowrap; }
   .pill.due { display: inline-block; margin-top: 6px; }
-  .chipbtn.miss { font-size: 12px; padding: 6px 8px; color: var(--hint); flex: none; }
-  .chipbtn.miss.on { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+  .marks { display: flex; gap: 8px; align-items: center; margin: 10px 0 0 60px; }
+  .marks .note { margin: 0; }
+  .chipbtn.miss { font-size: 13px; padding: 6px 12px; color: var(--hint); }
+  .chipbtn.miss.on.absent { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
+  .chipbtn.miss.on.late { color: #b26a00; background: rgba(245,166,35,.24); }
   .pill.late { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
   .pill.soon { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
   .time { font-variant-numeric: tabular-nums; font-weight: 700; width: 48px; flex: none; }
@@ -242,7 +245,7 @@ async function api(path, extra) {
   return r.json();
 }
 
-const ERR = { in_past: "Это время уже прошло", too_many: "Слишком много напоминаний (максимум 50)", bad_weekday: "Выбери день недели", forbidden: "Нет доступа к этому действию", bad_date: "Неверная дата", bad_time: "Неверное время",
+const ERR = { too_big: "Больше, чем всего пар по этому предмету", in_past: "Это время уже прошло", too_many: "Слишком много напоминаний (максимум 50)", bad_weekday: "Выбери день недели", forbidden: "Нет доступа к этому действию", bad_date: "Неверная дата", bad_time: "Неверное время",
   empty: "Заполни обязательное поле", too_long: "Слишком длинный текст", bad_subject: "Выбери предмет",
   not_found: "Уже удалено", no_files: "У задания нет вложений", send_failed: "Не удалось отправить файлы" };
 async function act(path, body, okMsg) {
@@ -321,10 +324,15 @@ function canMiss(iso) {
   return !!(state.attendance && state.attendance.subjects) && iso <= state.today &&
     !state.academic.holidays[iso] && acPeriods(iso).some(p => p.kind === "study" && p.section === state.attendance.term);
 }
-function missButton(l, iso) {
-  const on = state.attendance.marks.some(m => m.date === iso && m.time === l.time && m.subject === l.subject);
-  return `<button class="chipbtn miss ${on ? "on" : ""}" data-act="miss" data-id="${l.id}" data-iso="${iso}" data-v="${on ? 0 : 1}">${on ? "✓ пропуск" : "пропустил"}</button>`;
+function missButtons(l, iso) {
+  const mark = state.attendance.marks.find(m => m.date === iso && m.time === l.time && m.subject === l.subject);
+  const chip = (kind, label) => {
+    const on = mark && mark.kind === kind;
+    return `<button class="chipbtn miss ${on ? "on " + kind : ""}" data-act="miss" data-id="${l.id}" data-iso="${iso}" data-v="${on ? "" : kind}">${on ? "✓ " : ""}${label}</button>`;
+  };
+  return `<div class="marks">${chip("late", "опоздал")}${chip("absent", "пропустил")}${mark && mark.source === "poll" ? `<span class="note">из опроса</span>` : ""}</div>`;
 }
+const num = (x) => String(x).replace(".", ",");
 function attendanceBlock() {
   const a = state.attendance;
   if (!a || !a.subjects) return "";
@@ -332,9 +340,25 @@ function attendanceBlock() {
   if (!a.subjects.length) return h + `<div class="card empty">Добавь свои пары в расписание, и здесь появится счётчик пропусков.</div>`;
   const pill = { ok: "soon", edge: "late", bad: "late" };
   h += a.subjects.map(s => `<div class="card"><div class="row"><div class="emoji">${esc(s.emoji)}</div>
-    <div class="grow"><div class="title">${esc(s.name)}</div><div class="sub">пропущено ${s.missed} из ${s.total}${s.attestation_stricter ? " · лимит " + s.attestation + "-й аттестации" : ""}</div></div>
-    <span class="pill ${pill[s.status]}">${s.status === "bad" ? "лимит превышен" : "можно ещё " + s.left}</span></div></div>`).join("");
-  return h + `<div class="note" style="padding:0 4px">Отмечай пропуски на вкладке «Сегодня», а за прошлые дни — в календаре. «Можно ещё» — по лимиту 30% за триместр и за текущую аттестацию, что строже. Точные правила смотри в силлабусе.</div>`;
+    <div class="grow"><div class="title">${esc(s.name)}</div><div class="sub">пропусков: ${s.absent} · опозданий: ${s.late}</div>
+    <div class="sub">всего пар: ${s.total}${s.attestation_stricter ? " · лимит " + s.attestation + "-й аттестации" : ""}</div>
+    <span class="pill due ${pill[s.status]}">${s.status === "bad" ? "лимит превышен" : "можно ещё " + num(s.left)}</span></div>
+    <button class="chipbtn" data-act="attedit" data-v="${esc(s.code)}" aria-label="Изменить пропуски">✏️</button></div></div>`).join("");
+  return h + `<div class="note" style="padding:0 4px">Отмечай пары на вкладке «Сегодня», за прошлые дни — в календаре, а ✏️ задаёт числа вручную. Опоздание считается за половину пропуска; если опоздал надолго, отмечай «пропустил». Лимит 30%, точные правила смотри в силлабусе.</div>`;
+}
+function attForm(code) {
+  const s = state.attendance.subjects.find(x => x.code === code);
+  if (!s) return;
+  openSheet(`<h3>${esc(s.emoji)} ${esc(s.name)}</h3>
+    <div class="note">Сколько у тебя всего за этот триместр. Новые отметки прибавятся к этим числам.</div>
+    <div class="two"><div><label>Пропусков</label><input id="a-abs" type="number" inputmode="numeric" min="0" value="${s.absent}"></div>
+    <div><label>Опозданий</label><input id="a-late" type="number" inputmode="numeric" min="0" value="${s.late}"></div></div>
+    <div class="btns"><button class="btn" id="a-save">Сохранить</button><button class="btn ghost" data-act="closesheet">Отмена</button></div>`);
+  $("a-save").onclick = async () => {
+    $("a-save").disabled = true;
+    const res = await act("/api/attendance/set", { subject: code, absent: Number($("a-abs").value || 0), late: Number($("a-late").value || 0) }, "Сохранено ✅");
+    if (res) closeSheet(); else $("a-save").disabled = false;
+  };
 }
 
 function lessonCard(l, opts) {
@@ -344,9 +368,8 @@ function lessonCard(l, opts) {
     <div class="time"${dim}>${esc(l.time)}</div>
     <div class="grow"${dim}><div class="title">${esc(l.emoji)} ${esc(l.subject_name)}</div>
     <div class="sub">каб. ${esc(l.room)}${l.room_info ? " · " + esc(l.room_info) : ""}</div></div>
-    ${opts.date ? missButton(l, opts.date) : ""}
     ${opts.del && state.can_schedule ? `<button class="chipbtn danger" data-act="dellesson" data-id="${l.id}" aria-label="Удалить пару">🗑</button>` : ""}
-  </div></div>`;
+  </div>${opts.date ? missButtons(l, opts.date) : ""}</div>`;
 }
 
 function breakRow(l) {
@@ -1197,7 +1220,8 @@ document.addEventListener("click", async (ev) => {
     case "delbday": confirmDo("Удалить этот день рождения у всех?", () => act("/api/bday/delete", { id }, "Удалено")); break;
     case "calnav": { const d = new Date(ui.calY, ui.calM + Number(el.dataset.d), 1); ui.calY = d.getFullYear(); ui.calM = d.getMonth(); ui.calDay = null; render(); break; }
     case "calday": ui.calDay = el.dataset.iso; render(); break;
-    case "miss": el.disabled = true; await act("/api/absence", { lesson_id: id, date: el.dataset.iso, missed: el.dataset.v === "1" }, el.dataset.v === "1" ? "Пропуск отмечен" : "Отметка снята"); break;
+    case "miss": el.disabled = true; await act("/api/absence", { lesson_id: id, date: el.dataset.iso, status: el.dataset.v }, { absent: "Пропуск отмечен", late: "Опоздание отмечено" }[el.dataset.v] || "Отметка снята"); break;
+    case "attedit": attForm(el.dataset.v); break;
     case "toggleyear": ui.showYear = !ui.showYear; render(); break;
     case "gmode": if (!gui.mode) gui.mode = {}; gui.mode[gui.sub] = el.dataset.v; dirty.add("grades"); renderView("grades"); break;
     case "syllabus": gui.view = "subjects"; gui.sub = el.dataset.v; gui.openSyl = true; dirty.add("grades"); setTab("grades"); gui.openSyl = false; break;
