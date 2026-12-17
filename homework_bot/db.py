@@ -629,6 +629,17 @@ def init_db(target_url: str = None):
     )
     conn.execute(
         """
+        CREATE TABLE IF NOT EXISTS absences (
+            user_id BIGINT NOT NULL,
+            date TEXT NOT NULL,
+            time TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            PRIMARY KEY (user_id, date, time, subject)
+        )
+        """
+    )
+    conn.execute(
+        """
         CREATE TABLE IF NOT EXISTS grades (
             user_id BIGINT NOT NULL,
             subject TEXT NOT NULL,
@@ -1488,6 +1499,7 @@ _MIRROR_TABLES = [
     "tasks", "task_attachments", "task_done", "lms_synced", "lms_feeds", "edx_cookies", "chats", "schedule", "room_photos", "actions",
     "schedule_allowed_users", "user_perms", "report_settings", "group_members", "report_chats",
     "reminders", "birthdays", "chat_threads", "grades", "anon_messages", "anon_blocks", "anon_optout", "group_settings", "group_roles", "group_flags", "bot_settings", "chat_send",
+    "absences",
 ]
 
 
@@ -2038,3 +2050,22 @@ def set_poll_enabled(chat_id: int, on: bool):
     conn.commit()
     conn.close()
 
+
+# --- Missed lessons ---------------------------------------------------------
+def get_absences(user_id: int) -> list:
+    conn = db()
+    rows = conn.execute(
+        "SELECT date, time, subject FROM absences WHERE user_id = ? ORDER BY date, time", (user_id,)
+    ).fetchall()
+    conn.close()
+    return rows
+
+
+def set_absence(user_id: int, date_iso: str, time_str: str, subject: str, missed: bool):
+    conn = db()
+    key = (user_id, date_iso, time_str, subject)
+    conn.execute("DELETE FROM absences WHERE user_id = ? AND date = ? AND time = ? AND subject = ?", key)
+    if missed:
+        conn.execute("INSERT INTO absences (user_id, date, time, subject) VALUES (?, ?, ?, ?)", key)
+    conn.commit()
+    conn.close()

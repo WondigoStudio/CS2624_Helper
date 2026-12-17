@@ -10,7 +10,7 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
-from . import audience, vacation
+from . import academic, audience, vacation
 from .config import DATABASE_URL_BACKUP2, DATABASE_URL_BACKUP3, SHARED_TASKS_ID, logger
 from .constants import SUBJECT_NAME, WEEKDAY_NAMES_FULL_RU
 from .handlers.weather import morning_weather_text
@@ -72,7 +72,7 @@ def _topic(chat_id: int) -> dict:
 
 
 async def send_morning_poll_job(context: ContextTypes.DEFAULT_TYPE):
-    if vacation.silent():  # vacation mode: the bot stays quiet
+    if vacation.silent() or academic.no_classes(today_kz()):  # vacation mode, holiday or break
         return
     # 1. Сначала подготавливаем данные из базы
     conn = db()
@@ -205,11 +205,12 @@ async def check_adaptive_schedule(context: ContextTypes.DEFAULT_TYPE):
     if vacation.silent():  # vacation mode: the bot stays quiet
         return
     weekday = now_kz().weekday()
+    day_off = academic.no_classes(today_kz())  # holiday or break: no timetable, the weather still goes out
     due = await asyncio.to_thread(_chats_due_now, SCHEDULE_OFFSET_MINUTES, DEFAULT_SCHEDULE_TIME, None, ("schedule", "weather"))
     no_schedule = await asyncio.to_thread(chats_with_flag_off, "schedule")
     for chat_id in due:
         try:
-            if chat_id not in no_schedule and audience.allowed(chat_id, "schedule"):
+            if not day_off and chat_id not in no_schedule and audience.allowed(chat_id, "schedule"):
                 await send_morning_schedule_for_chat(context.bot, chat_id, weekday)
         except Exception as e:
             logger.warning("Could not send morning schedule to chat %s: %s", chat_id, e)
@@ -271,6 +272,9 @@ async def send_morning_schedule_for_chat(bot, chat_id: int, weekday: int = None)
 
     heading = f"🌅 Расписание на {WEEKDAY_NAMES_FULL_RU[weekday].lower()}"
     text = format_lessons_block(rows, heading)
+    soon = academic.week_ahead(today_kz())
+    if soon:
+        text += f"\n\n{soon}"
     await bot.send_message(chat_id=chat_id, **_topic(chat_id), text=text, parse_mode=ParseMode.HTML)
 
     seen_rooms = []
@@ -510,7 +514,7 @@ async def check_lesson_reminders(context: ContextTypes.DEFAULT_TYPE):
     Minute-granularity matching means each lesson fires once, at the minute
     that lines up — no separate dedupe bookkeeping needed. One query for all
     chats; nothing else is touched on the minutes when nothing is due."""
-    if vacation.silent():  # vacation mode: the bot stays quiet
+    if vacation.silent() or academic.no_classes(today_kz()):  # vacation mode, holiday or break
         return
     now = now_kz()
     target_time = (now + timedelta(minutes=LESSON_REMINDER_MINUTES)).strftime("%H:%M")

@@ -34,10 +34,11 @@ from .ai_format import STRUCTURE_MIN_LENGTH, _sanitize_telegram_html, _structure
 from .config import BOT_TOKEN, GROQ_API_KEY, SHARED_TASKS_ID, logger, requests
 from .constants import ACTIVE_SUBJECT_CODES, SUBJECT_EMOJI, SUBJECT_NAME, SUBJECTS
 from . import risk as risk_mod
-from . import academic, vacation
+from . import academic, attendance, vacation
 from .gpa import scale_json as gpa_scale_json
 from .syllabi import SCALE, SYLLABI, valid_scores
 from .db import (
+    set_absence,
     attachment_counts,
     get_grades,
     save_grades,
@@ -192,7 +193,9 @@ def build_state(user: dict) -> dict:
         "can_schedule": can(uid, "schedule"),
         "is_admin": admin,
         "vacation": _vacation_banner(),
-        "academic": academic.as_json(uid),
+        "academic": dict(academic.as_json(uid), no_classes=academic.no_classes(today),
+                         countdown=academic.countdown(today)),
+        "attendance": attendance.report(uid, today),
         "today": today.isoformat(),
         "weekday": today.weekday(),
         "now": now_kz().strftime("%H:%M"),
@@ -436,6 +439,22 @@ def act_lesson_delete(user, body):
     return {"ok": True}
 
 
+def act_absence(user, body):
+    """Marks (or unmarks) one of the person's own lessons on a given day as missed."""
+    try:
+        lesson = get_lesson(int(body.get("lesson_id", 0)))
+        day = date.fromisoformat(str(body.get("date")))
+    except (TypeError, ValueError):
+        raise ApiError(400, "bad_request")
+    if not lesson or lesson["chat_id"] != user["id"]:
+        raise ApiError(404, "not_found")
+    missed = bool(body.get("missed"))
+    if missed and (day > today_kz() or day.weekday() != lesson["weekday"] or not attendance.is_teaching_day(day)):
+        raise ApiError(400, "bad_date")
+    set_absence(user["id"], day.isoformat(), lesson["time"], lesson["subject"], missed)
+    return {"ok": True}
+
+
 def act_bday_add(user, body):
     name = _clean_text(body.get("name"), 60, required=True)
     try:
@@ -556,6 +575,7 @@ _ROUTES = {
     "/api/lesson/add": act_lesson_add,
     "/api/lesson/delete": act_lesson_delete,
     "/api/bday/add": act_bday_add,
+    "/api/absence": act_absence,
     "/api/bday/delete": act_bday_delete,
 }
 

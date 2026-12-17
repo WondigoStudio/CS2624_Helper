@@ -118,6 +118,54 @@ def day_info(d: date, off: set) -> str:
     return "\n".join(lines)
 
 
+def no_classes(d: date) -> str:
+    """Why there are no classes on `d` (a holiday or a break), '' on an ordinary day."""
+    if d in HOLIDAYS:
+        return f"Праздник: {HOLIDAYS[d]}"
+    found = periods_on(d)
+    return found[0]["title"] if found and found[0]["kind"] == "break" else ""
+
+
+def _days_word(n: int) -> str:
+    if 10 < n % 100 < 20:
+        return "дней"
+    return {1: "день", 2: "дня", 3: "дня", 4: "дня"}.get(n % 10, "дней")
+
+
+def _next(today: date, kind: str):
+    return min((p for p in PERIODS if p["kind"] == kind and p["start"] > today), key=lambda p: p["start"], default=None)
+
+
+def countdown(today: date) -> list:
+    """Lines like "⚡ До рубежного контроля 1: 18 дней (04.01)"."""
+    lines = [f"{ICONS[p['kind']]} Сейчас: {p['title'].lower()}, до {p['end'].strftime('%d.%m')}"
+             for p in periods_on(today) if p["kind"] in ("control", "exam", "break")]
+    targets = []
+    control = _next(today, "control")
+    if control:
+        targets.append((control["start"], "⚡", "рубежного контроля " + control["title"].split()[-1]))
+    exam = _next(today, "exam")
+    if exam:
+        targets.append((exam["start"], "📝", "сессии"))
+    holiday = min((d for d in HOLIDAYS if d > today), default=None)
+    if holiday and (holiday - today).days <= 30:
+        targets.append((holiday, "🎉", f"праздника «{HOLIDAYS[holiday]}»"))
+    for start, icon, what in sorted(targets):
+        n = (start - today).days
+        lines.append(f"{icon} До {what}: {n} {_days_word(n)} ({start.strftime('%d.%m')})")
+    return lines
+
+
+def week_ahead(today: date) -> str:
+    """A footer for the morning timetable during the week before a control or the exams."""
+    for kind in ("control", "exam"):
+        p = _next(today, kind)
+        if p and (p["start"] - today).days <= 7:
+            n = (p["start"] - today).days
+            return f"{ICONS[kind]} Через {n} {_days_word(n)}: {p['title'].lower()} (с {p['start'].strftime('%d.%m')})"
+    return ""
+
+
 def _span(start: date, end: date) -> str:
     if start == end:
         return start.strftime("%d.%m")
