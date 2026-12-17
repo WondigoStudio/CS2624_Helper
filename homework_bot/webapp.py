@@ -34,7 +34,7 @@ from .ai_format import STRUCTURE_MIN_LENGTH, _sanitize_telegram_html, _structure
 from .config import BOT_TOKEN, GROQ_API_KEY, SHARED_TASKS_ID, logger, requests
 from .constants import ACTIVE_SUBJECT_CODES, SUBJECT_EMOJI, SUBJECT_NAME, SUBJECTS
 from . import risk as risk_mod
-from . import vacation
+from . import academic, vacation
 from .gpa import scale_json as gpa_scale_json
 from .syllabi import SCALE, SYLLABI, valid_scores
 from .db import (
@@ -192,6 +192,7 @@ def build_state(user: dict) -> dict:
         "can_schedule": can(uid, "schedule"),
         "is_admin": admin,
         "vacation": _vacation_banner(),
+        "academic": academic.as_json(uid),
         "today": today.isoformat(),
         "weekday": today.weekday(),
         "now": now_kz().strftime("%H:%M"),

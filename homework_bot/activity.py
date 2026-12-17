@@ -27,7 +27,7 @@ _last_prune = None
 
 # What a callback prefix means, for the /activity view (unknown ones are shown raw).
 CALLBACK_LABELS = {
-    "cal": "листает календарь", "day": "день в календаре", "noop": None,
+    "cal": "листает календарь", "acad": "учебный год", "day": "день в календаре", "noop": None,
     "done": "отметил задание", "del": "удаляет задание", "taskdesc": "описание задания",
     "etaskdesc": "описание задания (скрыто)", "taskfile": "файл задания",
     "etaskfile": "файл задания (скрыто)", "addsub": "добавляет задание",

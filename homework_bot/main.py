@@ -182,6 +182,7 @@ from .handlers.roomphotos import (
     testphoto_cmd,
 )
 from .handlers.calendar import (
+    academic_year,
     calendar_cmd,
     calendar_day_tap,
     calendar_nav,
@@ -512,6 +513,7 @@ def main():
     app.add_handler(CommandHandler("syllabus", syllabus_cmd))
     app.add_handler(CallbackQueryHandler(syllabus_callback, pattern="^syl:"))
     app.add_handler(CallbackQueryHandler(calendar_nav, pattern="^cal:"))
+    app.add_handler(CallbackQueryHandler(academic_year, pattern="^acad:"))
     app.add_handler(CallbackQueryHandler(calendar_day_tap, pattern="^day:"))
     app.add_handler(CallbackQueryHandler(calendar_noop, pattern="^noop$"))
     app.add_handler(CommandHandler("schedule", schedule_today_cmd))

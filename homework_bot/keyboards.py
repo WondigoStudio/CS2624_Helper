@@ -5,6 +5,7 @@ from datetime import date
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 
+from . import academic
 from .constants import MONTH_NAMES_RU, SUBJECTS, WEEKDAY_EMOJI, WEEKDAY_NAMES_FULL_RU, WEEKDAY_NAMES_RU
 from .db import (
     display_name, get_overdue_task_dates_in_month, get_task_dates_in_month, is_group_row,
@@ -83,14 +84,17 @@ def _edit_lesson_field_keyboard():
     ])
 
 
-def calendar_keyboard(chat_id: int, year: int, month: int, viewer_id=None) -> InlineKeyboardMarkup:
+def calendar_keyboard(chat_id: int, year: int, month: int, viewer_id=None,
+                      schedule_chat_id=None) -> InlineKeyboardMarkup:
     busy_days = get_task_dates_in_month(chat_id, year, month, viewer_id)
     overdue_days = get_overdue_task_dates_in_month(chat_id, year, month, viewer_id)
     today = today_kz()
+    off = academic.off_weekdays(schedule_chat_id)
 
     rows = [
         [InlineKeyboardButton(f"« {MONTH_NAMES_RU[month]} {year} »", callback_data="noop")],
-        [InlineKeyboardButton(wd, callback_data="noop") for wd in WEEKDAY_NAMES_RU],
+        [InlineKeyboardButton(f"🔴{wd}" if i in off else wd, callback_data="noop")
+         for i, wd in enumerate(WEEKDAY_NAMES_RU)],
     ]
 
     first_weekday, days_in_month = calendar.monthrange(year, month)
@@ -112,7 +116,7 @@ def calendar_keyboard(chat_id: int, year: int, month: int, viewer_id=None) -> In
         else:
             style = "success"       # зелёный
         kwargs = {"style": style} if style else {}
-        week.append(InlineKeyboardButton(str(day_num), callback_data=f"day:{iso_day}", **kwargs))
+        week.append(InlineKeyboardButton(f"{day_num}{academic.mark(d, off)}", callback_data=f"day:{iso_day}", **kwargs))
 
         if len(week) == 7:
             rows.append(week)
@@ -131,6 +135,16 @@ def calendar_keyboard(chat_id: int, year: int, month: int, viewer_id=None) -> In
     rows.append([
         InlineKeyboardButton("дедлайн прошёл (без цвета)", callback_data="noop"),
     ])
+    rows.append([
+        InlineKeyboardButton("🎉 праздник", callback_data="noop"),
+        InlineKeyboardButton("🏖 каникулы", callback_data="noop"),
+        InlineKeyboardButton("🔴 выходной", callback_data="noop"),
+    ])
+    rows.append([
+        InlineKeyboardButton("⚡ рубежка", callback_data="noop"),
+        InlineKeyboardButton("📝 сессия", callback_data="noop"),
+        InlineKeyboardButton("🛠 практика", callback_data="noop"),
+    ])
 
     prev_month, prev_year = (12, year - 1) if month == 1 else (month - 1, year)
     next_month, next_year = (1, year + 1) if month == 12 else (month + 1, year)
@@ -139,6 +153,7 @@ def calendar_keyboard(chat_id: int, year: int, month: int, viewer_id=None) -> In
         InlineKeyboardButton("Сегодня", callback_data=f"cal:{today.year}:{today.month}"),
         InlineKeyboardButton("→", callback_data=f"cal:{next_year}:{next_month}"),
     ])
+    rows.append([InlineKeyboardButton("🎓 Весь учебный год", callback_data=f"acad:{year}:{month}")])
 
     return InlineKeyboardMarkup(rows)
 
