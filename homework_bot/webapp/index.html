@@ -5,190 +5,326 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Homework</title>
 <link rel="preconnect" href="https://telegram.org">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap">
 <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
 <style>
   :root {
-    --bg: var(--tg-theme-bg-color, #ffffff);
-    --bg2: var(--tg-theme-secondary-bg-color, #f2f3f7);
-    --text: var(--tg-theme-text-color, #14161a);
-    --hint: var(--tg-theme-hint-color, #7b8290);
-    --accent: var(--tg-theme-button-color, #3b82f6);
-    --accent-text: var(--tg-theme-button-text-color, #ffffff);
-    --danger: #e5484d;
-    --ok: #30a46c;
-    --radius: 16px;
+    /* фон и текст берутся из темы Telegram */
+    --page: var(--tg-theme-secondary-bg-color, #efeff7);
+    --card: var(--tg-theme-section-bg-color, var(--tg-theme-bg-color, #ffffff));
+    --text: var(--tg-theme-text-color, #16152b);
+    --hint: var(--tg-theme-hint-color, #76758c);
+    /* фирменные цвета приложения: чернила и жёлтый маркер */
+    --accent: #5546e8;
+    --accent-strong: #5546e8;
+    --on-accent: #ffffff;
+    --marker: #ffd43b;
+    --on-marker: #2a2100;
+    --danger: #d93d42;
+    --ok: #178a55;
+    --amber: #b86e00;
+    --soft: color-mix(in srgb, var(--text) 6%, transparent);
+    --line: color-mix(in srgb, var(--text) 10%, transparent);
+    --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+    --r-l: 24px; --r-m: 18px; --r-s: 12px;
   }
+  :root[data-theme="dark"] { --accent: #a79dff; --danger: #ff7b80; --ok: #4cc38a; --amber: #ffb648; }
+
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg2); color: var(--text);
-    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { padding: 0 16px calc(160px + env(safe-area-inset-bottom)); }
-  header { padding: 20px 2px 8px; }
-  header h1 { margin: 0; font-size: 24px; letter-spacing: -.02em; }
-  header p { margin: 2px 0 0; color: var(--hint); font-size: 14px; }
-  .progress { margin-top: 12px; }
-  .progress .bar { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--hint) 22%, transparent); overflow: hidden; }
-  .progress .bar i { display: block; height: 100%; background: var(--ok); border-radius: 99px; transition: width .4s; }
-  .progress .cap { font-size: 13px; color: var(--hint); margin-top: 5px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--hint);
-    margin: 22px 4px 8px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
-  h2 button { text-transform: none; letter-spacing: 0; font-size: 14px; }
-  .card { background: var(--bg); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 8px; }
+  html, body { margin: 0; background: var(--page); color: var(--text);
+    font: 15px/1.4 "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: 0 16px calc(118px + env(safe-area-inset-bottom)); }
+  main { max-width: 640px; margin: 0 auto; }
+  button { font: inherit; color: inherit; touch-action: manipulation; cursor: pointer; }
+  button:focus-visible, summary:focus-visible, [data-act]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  svg.ic { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ---------- шапка ---------- */
+  header { display: flex; align-items: center; gap: 12px; padding: 18px 2px 14px; max-width: 640px; margin: 0 auto; }
+  header .hd { flex: 1; min-width: 0; }
+  header h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; overflow-wrap: anywhere; }
+  header p { margin: 0 0 2px; color: var(--hint); font-size: 14px; }
+  .menu-btn { width: 44px; height: 44px; border: 0; border-radius: 15px; background: var(--card); display: grid; place-items: center; flex: none; }
+  .menu-btn.on { background: var(--accent-strong); color: var(--on-accent); }
+
+  h2 { font-size: 18px; font-weight: 700; letter-spacing: -.015em; margin: 26px 2px 10px;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .link { border: 0; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600;
+    padding: 6px 12px; border-radius: 99px; letter-spacing: 0; white-space: nowrap; }
+
+  /* ---------- базовые блоки ---------- */
+  .card { background: var(--card); border-radius: var(--r-m); padding: 14px; margin-bottom: 8px; }
   .card.faded { opacity: .6; }
   .row { display: flex; align-items: center; gap: 12px; }
-  .emoji { font-size: 24px; width: 34px; text-align: center; flex: none; }
   .grow { flex: 1; min-width: 0; }
-  .title { font-weight: 600; overflow-wrap: anywhere; }
-  .done .title { text-decoration: line-through; }
-  .sub { color: var(--hint); font-size: 14px; }
-  .pill { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
-    background: var(--bg2); color: var(--hint); white-space: nowrap; }
-  .pill.due { display: inline-block; margin-top: 6px; }
-  .marks { display: flex; gap: 8px; align-items: center; margin: 10px 0 0 60px; }
-  .marks .note { margin: 0; }
-  .chipbtn.miss { font-size: 13px; padding: 6px 12px; color: var(--hint); }
-  .chipbtn.miss.on.absent { color: var(--danger); background: color-mix(in srgb, var(--danger) 14%, transparent); }
-  .chipbtn.miss.on.late { color: #b26a00; background: rgba(245,166,35,.24); }
-  .pill.late { background: color-mix(in srgb, var(--danger) 14%, transparent); color: var(--danger); }
-  .pill.soon { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
-  .time { font-variant-numeric: tabular-nums; font-weight: 700; width: 48px; flex: none; }
-  .now { outline: 2px solid var(--accent); }
-  .desc { white-space: pre-wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bg2);
-    font-size: 15px; overflow-wrap: anywhere; }
-  .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-  .chipbtn { border: 0; border-radius: 10px; padding: 8px 12px; background: var(--bg2); color: var(--text);
-    font: inherit; font-size: 14px; cursor: pointer; }
+  .title { font-weight: 600; font-size: 15.5px; overflow-wrap: anywhere; }
+  .sub { color: var(--hint); font-size: 13px; }
+  .note { font-size: 13px; color: var(--hint); margin-top: 8px; }
+  .tile { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 21px; flex: none;
+    background: hsl(var(--h, 248) 75% 58% / .15); }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px;
+    background: var(--soft); color: var(--hint); white-space: nowrap; }
+  .pill.late, .pill.bad { background: color-mix(in srgb, var(--danger) 15%, transparent); color: var(--danger); }
+  .pill.soon { background: var(--marker); color: var(--on-marker); }
+  .pill.okp { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .pill.warnp { background: color-mix(in srgb, var(--amber) 17%, transparent); color: var(--amber); }
+  .empty { text-align: center; color: var(--hint); padding: 26px 16px; }
+  .empty b { display: block; color: var(--text); font-size: 16px; margin-bottom: 2px; }
+  .empty .big { font-size: 34px; display: block; margin-bottom: 8px; }
+
+  .chipbtn { border: 0; border-radius: var(--r-s); padding: 8px 13px; background: var(--soft); font-size: 13.5px; font-weight: 500; }
   .chipbtn.danger { color: var(--danger); }
-  .btn { border: 0; border-radius: 12px; padding: 12px; background: var(--accent); color: var(--accent-text);
-    font: inherit; font-weight: 600; cursor: pointer; width: 100%; }
+  .iconbtn { width: 36px; height: 36px; border: 0; border-radius: var(--r-s); background: var(--soft); color: var(--hint);
+    display: grid; place-items: center; flex: none; padding: 0; }
+  .iconbtn svg.ic { width: 18px; height: 18px; }
+  .iconbtn.danger { color: var(--danger); }
+  .btn { border: 0; border-radius: 15px; padding: 14px; background: var(--accent-strong); color: var(--on-accent); font-weight: 700; width: 100%; }
   .btn:disabled { opacity: .55; }
-  .btn.ghost { background: var(--bg2); color: var(--text); }
-  .link { border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; padding: 0; }
-  .check { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--hint); flex: none;
-    background: none; padding: 0; cursor: pointer; display: grid; place-items: center; color: transparent; font-size: 15px; }
-  .check:active { background: var(--ok); border-color: var(--ok); color: #fff; }
-  .check.on { background: var(--ok); border-color: var(--ok); color: #fff; }
-  .empty { text-align: center; color: var(--hint); padding: 28px 8px; }
-  .filters { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 2px; margin: 0 -16px; padding-left: 16px; padding-right: 16px; scrollbar-width: none; }
-  .filters::-webkit-scrollbar { display: none; }
-  .filters button { flex: none; border: 0; border-radius: 999px; padding: 7px 13px; background: var(--bg);
-    color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
-  .filters button.on { background: var(--accent); color: var(--accent-text); }
-  .fab { position: fixed; right: 18px; bottom: calc(86px + env(safe-area-inset-bottom)); width: 56px; height: 56px;
-    border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-text); font-size: 30px; line-height: 1;
-    box-shadow: 0 6px 18px rgba(0,0,0,.25); cursor: pointer; display: none; }
-  .fab.show { display: block; }
-  nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--bg);
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--bg2); }
-  nav button { flex: 1; border: 0; background: none; color: var(--hint); font: inherit; font-size: 11px;
-    padding: 6px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
-  nav button span { font-size: 21px; }
-  nav button.on { color: var(--accent); font-weight: 600; }
-  .view { display: none; }
-  .view.on { display: block; }
-  .toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); background: #222; color: #fff;
-    padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s;
-    max-width: 90%; text-align: center; z-index: 50; }
-  .toast.show { opacity: .95; }
+  .btn.ghost { background: var(--soft); color: var(--text); }
+  .addline { width: 100%; border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); background: none; color: var(--accent);
+    border-radius: var(--r-m); padding: 13px; font-weight: 600; margin-top: 10px; }
 
-  /* calendar */
-  .cal-head { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 8px; }
-  .cal-head b { font-size: 18px; }
-  .cal-head button { border: 0; background: var(--bg); color: var(--text); width: 38px; height: 38px; border-radius: 12px; font-size: 18px; cursor: pointer; }
-  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-  .cal-grid .dow { text-align: center; font-size: 12px; color: var(--hint); padding: 4px 0; }
-  .cal-grid .day { aspect-ratio: 1; border: 0; border-radius: 12px; background: var(--bg); color: var(--text);
-    font: inherit; font-size: 15px; position: relative; cursor: pointer; }
-  .cal-grid .day.blank { background: none; cursor: default; }
-  .cal-grid .day.today { outline: 2px solid var(--accent); }
-  .cal-grid .day.sel { background: var(--accent); color: var(--accent-text); }
-  .cal-grid .day i { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); width: 6px; height: 6px;
-    border-radius: 50%; background: var(--accent); }
-  .cal-grid .day.sel i { background: var(--accent-text); }
-  .cal-grid .day i.late { background: var(--danger); }
-  .cal-grid .day i.allok { background: var(--ok); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--soft); padding: 4px; border-radius: 16px; margin-bottom: 12px; }
+  .seg button { border: 0; background: transparent; border-radius: 13px; padding: 9px 6px; font-weight: 600; font-size: 14px; color: var(--hint); }
+  .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(20,16,70,.10); }
+
+  .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 4px; padding: 2px 16px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips button { flex: none; border: 0; border-radius: 99px; padding: 8px 14px; background: var(--card); font-size: 14px; font-weight: 500; }
+  .chips button.on { background: var(--text); color: var(--card); }
+
+  /* ---------- главный экран ---------- */
+  .hero { position: relative; border-radius: var(--r-l); padding: 20px; color: #fff; overflow: hidden;
+    background: radial-gradient(120% 130% at 100% 0%, #7a5cff 0%, #5546e8 42%, #3a2db8 100%); }
+  .hero .when { display: inline-block; background: var(--marker); color: var(--on-marker); font-weight: 700; font-size: 13px;
+    padding: 4px 11px; border-radius: 99px; }
+  .hero .what { font-size: 25px; font-weight: 800; letter-spacing: -.025em; line-height: 1.15; margin-top: 12px; overflow-wrap: anywhere; }
+  .hero .where { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 14px; color: rgba(255,255,255,.82); }
+  .hero .where b { color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ribbon { display: flex; gap: 5px; margin-top: 20px; }
+  .ribbon div { flex: 1; min-width: 0; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.7); }
+  .ribbon i { display: block; height: 7px; border-radius: 99px; background: rgba(255,255,255,.22); overflow: hidden; margin-bottom: 6px; }
+  .ribbon u { display: block; height: 100%; background: var(--marker); }
+  .ribbon .cur { color: #fff; }
+
+  .shortcuts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .shortcuts button { border: 0; background: var(--card); border-radius: var(--r-m); padding: 11px 2px 9px; font-size: 11.5px; font-weight: 500;
+    display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+  .shortcuts span { font-size: 22px; line-height: 1.2; }
+
+  .info { display: flex; align-items: center; gap: 12px; padding: 9px 0; font-size: 14px; }
+  .info + .info { border-top: 1px solid var(--line); }
+  .info .tile { width: 36px; height: 36px; font-size: 17px; border-radius: var(--r-s); }
+  .info.acnow { font-weight: 700; }
+  .info.acnow .tile { background: var(--marker); }
+  .infocard { padding: 5px 14px; margin-top: 10px; }
+
+  .progress { display: flex; align-items: center; gap: 14px; }
+  .progress .bar { height: 8px; border-radius: 99px; background: var(--soft); overflow: hidden; margin-top: 7px; }
+  .progress .bar i { display: block; height: 100%; background: var(--ok); border-radius: 99px; transition: width .4s; }
+  .progress .pct { font-size: 22px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+  /* ---------- задания ---------- */
+  .task.done .title { text-decoration: line-through; }
+  .task .row { align-items: flex-start; }
+  .task .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; }
+  .check { width: 32px; height: 32px; border-radius: 11px; border: 2px solid color-mix(in srgb, var(--hint) 55%, transparent); flex: none;
+    background: none; padding: 0; display: grid; place-items: center; color: transparent; margin-top: 6px; }
+  .check svg.ic { width: 18px; height: 18px; stroke-width: 3; }
+  .check:active, .check.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .desc { white-space: pre-wrap; margin-top: 12px; padding: 12px; border-radius: var(--r-s); background: var(--soft); font-size: 14.5px; overflow-wrap: anywhere; }
+  .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+  /* ---------- расписание ---------- */
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .week button { border: 0; background: var(--card); border-radius: 14px; padding: 9px 0 8px; font-weight: 600; font-size: 13px; min-width: 0; }
+  .week button i { display: flex; justify-content: center; gap: 2px; height: 5px; margin-top: 6px; }
+  .week button u { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+  .week button.today { box-shadow: inset 0 0 0 2px var(--accent); }
+  .week button.on { background: var(--accent-strong); color: var(--on-accent); }
+  .week button.on u { background: var(--marker); }
+
+  .tl { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; margin-bottom: 8px; }
+  .tl-time { padding-top: 13px; font-variant-numeric: tabular-nums; }
+  .tl-time b { display: block; font-size: 14px; font-weight: 700; }
+  .tl-time span { font-size: 12px; color: var(--hint); }
+  .tl .card { margin: 0; }
+  .tl.now .card { box-shadow: inset 0 0 0 2px var(--accent); }
+  .tl.past .body, .tl.past .tl-time { opacity: .5; }
+  .marks { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .marks .note { margin: 0; }
+  .chipbtn.miss { font-size: 12.5px; padding: 6px 12px; color: var(--hint); border-radius: 99px; }
+  .chipbtn.miss.on.absent { color: var(--danger); background: color-mix(in srgb, var(--danger) 15%, transparent); }
+  .chipbtn.miss.on.late { color: var(--amber); background: color-mix(in srgb, var(--amber) 18%, transparent); }
+  .break { font-size: 12.5px; color: var(--hint); padding: 0 0 8px 56px; }
+
+  /* ---------- календарь ---------- */
+  .calcard { padding: 12px 10px; }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .cal-head b { font-size: 17px; }
+  .cal-head button { border: 0; background: var(--soft); width: 36px; height: 36px; border-radius: var(--r-s); font-size: 20px; line-height: 1; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-grid .dow { text-align: center; font-size: 11.5px; color: var(--hint); padding: 4px 0; }
+  .cal-grid .day { aspect-ratio: 1; border: 0; border-radius: var(--r-s); background: none; font-size: 14px; font-weight: 500; position: relative; padding: 0; min-width: 0; }
+  .cal-grid .day.blank { cursor: default; }
   .cal-grid .day.off { color: var(--danger); }
-  .cal-grid .day.k-holiday, .legend .k-holiday { background: rgba(229,72,77,.24); }
-  .cal-grid .day.k-break, .legend .k-break { background: rgba(48,164,108,.24); }
-  .cal-grid .day.k-exam, .legend .k-exam { background: rgba(142,78,198,.28); }
-  .cal-grid .day.k-control, .legend .k-control { background: rgba(245,166,35,.30); }
-  .cal-grid .day.k-practice, .legend .k-practice { background: rgba(59,130,246,.24); }
-  .cal-grid .day.sel { background: var(--accent); color: var(--accent-text); }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; font-size: 12px; }
-  .legend span { padding: 3px 8px; border-radius: 8px; }
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .tiles button { display: flex; align-items: center; gap: 8px; border: 0; border-radius: var(--radius); background: var(--bg);
-    color: var(--text); font: inherit; font-size: 14px; text-align: left; padding: 12px; cursor: pointer; }
-  .tiles span { font-size: 20px; }
-  .acad { font-size: 14px; line-height: 1.45; }
-  .acad .acnow { font-weight: 700; }
+  .cal-grid .day.k-holiday, .legend .k-holiday i { background: rgba(229,72,77,.22); }
+  .cal-grid .day.k-break, .legend .k-break i { background: rgba(48,164,108,.22); }
+  .cal-grid .day.k-exam, .legend .k-exam i { background: rgba(142,78,198,.26); }
+  .cal-grid .day.k-control, .legend .k-control i { background: rgba(245,166,35,.30); }
+  .cal-grid .day.k-practice, .legend .k-practice i { background: rgba(59,130,246,.24); }
+  .cal-grid .day.today { box-shadow: inset 0 0 0 2px var(--accent); }
+  .cal-grid .day.sel { background: var(--accent-strong); color: var(--on-accent); }
+  .cal-grid .day u { position: absolute; bottom: 5px; left: 50%; margin-left: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .cal-grid .day.sel u { background: var(--marker); }
+  .cal-grid .day u.late { background: var(--danger); }
+  .cal-grid .day u.allok { background: var(--ok); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 12px 4px 0; font-size: 12px; color: var(--hint); }
+  .legend span { display: flex; align-items: center; gap: 5px; }
+  .legend i { width: 11px; height: 11px; border-radius: 4px; }
 
-  /* modal */
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: flex-end; z-index: 40; }
-  .overlay.show { display: flex; }
-  .sheet { background: var(--bg); width: 100%; border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
-    max-height: 92vh; overflow-y: auto; }
-  .sheet h3 { margin: 0 0 14px; font-size: 19px; }
+  /* ---------- меню ---------- */
+  .left { text-align: center; min-width: 58px; flex: none; }
+  .left b { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .left span { font-size: 11px; color: var(--hint); }
+  .left.ok b { color: var(--ok); } .left.edge b, .left.bad b { color: var(--danger); }
+  .datebox { width: 48px; height: 48px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); display: grid; place-content: center; text-align: center; flex: none; }
+  .datebox b { font-size: 18px; line-height: 1; } .datebox span { font-size: 11px; font-weight: 600; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tiles button { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; border: 0; border-radius: var(--r-m); background: var(--card);
+    font-size: 13.5px; font-weight: 600; text-align: left; padding: 13px; min-width: 0; overflow-wrap: anywhere; }
+
+  /* ---------- раскрывающиеся блоки ---------- */
+  details.card { padding: 0; }
+  details.card > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 14px; font-weight: 600; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary .val { margin-left: auto; color: var(--hint); font-weight: 500; font-size: 13px; white-space: nowrap; }
+  details.card > summary::after { content: ""; width: 8px; height: 8px; border: solid var(--hint); border-width: 0 2px 2px 0;
+    transform: rotate(45deg); margin: -4px 3px 0 auto; flex: none; transition: transform .2s; }
+  details.card > summary .val + * { margin: 0; }
+  details.card > summary:has(.val)::after { margin-left: 4px; }
+  details.card[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+  .acc-body { padding: 0 14px 14px; }
+  .facts { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; }
+  .facts li { position: relative; padding: 8px 0 8px 18px; border-top: 1px solid var(--line); }
+  .facts li::before { content: ""; position: absolute; left: 2px; top: 15px; width: 7px; height: 7px; border-radius: 2px; background: var(--marker); }
+
+  /* ---------- баллы и GPA ---------- */
+  .score { display: flex; align-items: center; gap: 18px; }
+  .ring { position: relative; width: 116px; height: 116px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 11; }
+  .ring .bg { stroke: var(--soft); }
+  .ring .fg { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray .35s; }
+  .ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring b { font-size: 27px; font-weight: 800; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ring span { font-size: 11.5px; color: var(--hint); }
+  .gr-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .gr-big { font-size: 38px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
+  .gr-letter { font-size: 22px; font-weight: 800; color: var(--accent); }
+  .gr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .gr-grid .box { background: var(--soft); border-radius: var(--r-s); padding: 9px 11px; }
+  .gr-grid .box b { display: block; font-size: 17px; }
+  .grin { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .grin:first-of-type { border-top: 0; }
+  .grin input { width: 86px; flex: none; text-align: center; padding: 9px 8px; font-weight: 700; }
+  .grin .of { width: 40px; flex: none; color: var(--hint); font-size: 12px; }
+  .grp { font-size: 13px; font-weight: 700; color: var(--accent); margin-top: 8px; }
+  .partrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; padding: 5px 0; }
+  .partrow > span:first-child { min-width: 0; }
+  .warn, .goodbox { margin-top: 8px; padding: 11px 13px; border-radius: var(--r-s); font-size: 13.5px;
+    background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger); }
+  .warn.soft { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+  .goodbox { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+  .riskrow { display: flex; align-items: center; gap: 11px; padding: 9px 0; }
+  .riskrow + .riskrow { border-top: 1px solid var(--line); }
+  .riskrow .tile { width: 36px; height: 36px; font-size: 17px; border-radius: var(--r-s); }
+  .gprow { display: grid; grid-template-columns: minmax(0, 1fr) 80px 56px 30px; gap: 6px; align-items: center; margin-top: 8px; }
+  .gprow input { padding: 9px; min-width: 0; }
+  .gprow .x { border: 0; background: transparent; font-size: 15px; padding: 4px; color: var(--hint); }
+  .gprow .hd { font-size: 12px; color: var(--hint); }
+  .gp-res { margin-top: 12px; }
+  .gp-res table, .gp-scale { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+  .gp-res td, .gp-res th, .gp-scale td, .gp-scale th { padding: 6px 3px; text-align: left; border-top: 1px solid var(--line); }
+  .gp-res th, .gp-scale th { font-weight: 600; font-size: 12px; color: var(--hint); }
+  .gp-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  #gr-mini { position: fixed; top: 0; left: 0; right: 0; z-index: 30; display: none; justify-content: space-between; gap: 10px;
+    padding: 10px 18px; background: var(--card); border-bottom: 1px solid var(--line); font-size: 14px; }
+  body.typing #v-grades.on #gr-mini { display: flex; }
+  body.typing nav { display: none; }
+
+  /* ---------- формы и окна ---------- */
   label { display: block; font-size: 13px; color: var(--hint); margin: 12px 2px 5px; }
-  input, select, textarea { width: 100%; border: 1.5px solid color-mix(in srgb, var(--hint) 30%, transparent); background: var(--bg);
-    color: var(--text); border-radius: 12px; padding: 11px 12px; font: inherit; }
+  input, select, textarea { width: 100%; border: 1.5px solid transparent; background: var(--soft);
+    color: var(--text); border-radius: var(--r-s); padding: 12px; font: inherit; font-size: 16px; }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  select option { background: var(--card); color: var(--text); }
   textarea { min-height: 110px; resize: vertical; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .three { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px; }
+  .two > *, .three > * { min-width: 0; }
+  .overlay { position: fixed; inset: 0; background: rgba(12,10,40,.5); display: none; align-items: flex-end; z-index: 40; }
+  .overlay.show { display: flex; }
+  .sheet { background: var(--card); width: 100%; max-width: 640px; margin: 0 auto; border-radius: 28px 28px 0 0;
+    padding: 10px 18px calc(18px + env(safe-area-inset-bottom)); max-height: 92vh; overflow-y: auto; animation: up .22s ease-out; }
+  .sheet::before { content: ""; display: block; width: 38px; height: 4px; border-radius: 9px; background: var(--line); margin: 0 auto 14px; }
+  .sheet h3 { margin: 0 0 12px; font-size: 20px; letter-spacing: -.02em; }
   .sheet .btns { display: grid; gap: 8px; margin-top: 18px; }
-  .note { font-size: 13px; color: var(--hint); margin-top: 6px; }
-  .break { font-size: 13px; color: var(--hint); text-align: center; padding: 6px 0 2px; }
-  .skel { height: 64px; background: linear-gradient(90deg, var(--bg) 25%, color-mix(in srgb, var(--hint) 12%, var(--bg)) 50%, var(--bg) 75%);
+  @keyframes up { from { transform: translateY(40px); opacity: .4; } }
+  .quick { display: grid; gap: 8px; }
+  .quick button { display: flex; align-items: center; gap: 13px; text-align: left; border: 0; background: var(--soft); border-radius: var(--r-m); padding: 12px; }
+  .quick b { display: block; font-weight: 600; } .quick small { color: var(--hint); font-size: 12.5px; }
+
+  /* ---------- нижняя панель ---------- */
+  nav { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); max-width: 616px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; background: var(--card); border: 1px solid var(--line);
+    border-radius: 26px; padding: 7px 6px; box-shadow: 0 10px 30px rgba(20,16,70,.18); z-index: 20; }
+  nav button { border: 0; background: none; color: var(--hint); font-size: 10.5px; font-weight: 600; padding: 4px 0; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  nav button.on { color: var(--accent); }
+  nav button.on svg.ic { background: var(--accent-soft); border-radius: 99px; width: 48px; height: 28px; padding: 3px 0; }
+  nav svg.ic { height: 28px; padding: 2px 0; }
+  nav .plus span { width: 50px; height: 50px; border-radius: 18px; background: var(--marker); color: var(--on-marker); display: grid; place-items: center; }
+  nav .plus svg.ic { stroke-width: 2.6; width: 26px; padding: 0; height: 26px; }
+
+  .nw { white-space: nowrap; }
+  .chev { color: var(--hint); font-size: 22px; line-height: 1; flex: none; }
+  .title { hyphens: auto; }
+  @media (max-width: 359px) {
+    body { padding-left: 12px; padding-right: 12px; }
+    .chips { margin: 0 -12px 4px; padding: 2px 12px; }
+    .card:not(details) { padding: 12px; }
+    .infocard.card { padding: 5px 12px; }
+    .row { gap: 9px; }
+    .tile { width: 34px; height: 34px; border-radius: 11px; font-size: 17px; }
+    .title { font-size: 14.5px; }
+    .tl { grid-template-columns: 40px minmax(0, 1fr); gap: 7px; }
+    .shortcuts { gap: 6px; } .shortcuts button { font-size: 10.5px; }
+    .left { min-width: 46px; }
+    nav { left: 8px; right: 8px; }
+  }
+
+  .view { display: none; }
+  .view.on { display: block; }
+  .toast { position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%); background: #1c1a38; color: #fff;
+    padding: 11px 16px; border-radius: 14px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s;
+    width: max-content; max-width: 90%; text-align: center; z-index: 50; }
+  .toast.show { opacity: .97; }
+  .skel { height: 76px; background: linear-gradient(90deg, var(--card) 25%, color-mix(in srgb, var(--hint) 12%, var(--card)) 50%, var(--card) 75%);
     background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
+  .skel:first-child { height: 170px; border-radius: var(--r-l); }
   @keyframes shimmer { to { background-position: -200% 0; } }
-  .check, .chipbtn, .btn, nav button, .filters button { touch-action: manipulation; }
-  .card { contain: content; }
-
-  /* GPA tools */
-  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--bg2); padding: 4px; border-radius: 14px; margin-bottom: 12px; }
-  .seg button { border: 0; background: transparent; color: var(--text); border-radius: 11px; padding: 9px 6px; font: inherit; font-weight: 600; touch-action: manipulation; }
-  .seg button.on { background: var(--bg); box-shadow: 0 1px 4px rgba(0,0,0,.12); color: var(--accent); }
-  .gprow { display: grid; grid-template-columns: 1fr 76px 58px 34px; gap: 6px; align-items: center; margin-top: 8px; }
-  .gprow input { padding: 8px 9px; min-width: 0; }
-  .gprow .x { border: 0; background: transparent; font-size: 16px; padding: 4px; color: var(--hint); }
-  .gprow .hd { font-size: 12px; color: var(--hint); }
-  .gp-res { margin-top: 12px; }
-  .gp-res table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
-  .gp-res td, .gp-res th { padding: 4px 2px; text-align: left; border-top: 1px solid var(--bg2); }
-  .gp-res th { font-weight: 600; font-size: 12px; color: var(--hint); }
-  .gp-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-  .gp-scale { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
-  .gp-scale td, .gp-scale th { padding: 5px 4px; text-align: left; border-top: 1px solid var(--bg2); }
-
-  /* grades calculator */
-  .gr-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .gr-big { font-size: 40px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
-  .gr-letter { font-size: 22px; font-weight: 700; color: var(--accent); }
-  .gr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  .gr-grid .box { background: var(--bg2); border-radius: 12px; padding: 9px 11px; }
-  .gr-grid .box b { display: block; font-size: 18px; }
-  .grin { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--bg2); }
-  .grin:first-of-type { border-top: 0; }
-  .grin input { width: 86px; flex: none; text-align: right; padding: 8px 10px; }
-  .grin .of { width: 44px; flex: none; color: var(--hint); font-size: 13px; }
-  .warn { margin-top: 10px; padding: 9px 12px; border-radius: 12px; font-size: 14px;
-    background: color-mix(in srgb, var(--danger) 13%, transparent); color: var(--danger); }
-  .warn.soft { background: color-mix(in srgb, #f5a524 18%, transparent); color: #b7791f; }
-  .goodbox { margin-top: 10px; padding: 9px 12px; border-radius: 12px; font-size: 14px;
-    background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
-  .partrow { display: flex; justify-content: space-between; font-size: 14px; padding: 3px 0; }
-  details.card summary { cursor: pointer; font-weight: 600; list-style: none; }
-  details.card summary::-webkit-details-marker { display: none; }
-  details.card ul { margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
-  details.card li { margin: 4px 0; }
-  nav button { min-width: 0; }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 <header>
-  <h1 id="hello">Привет!</h1>
-  <p id="date"></p>
-  <div class="progress" id="progress"></div>
+  <div class="hd">
+    <p id="date"></p>
+    <h1 id="hello">Привет!</h1>
+  </div>
+  <button class="menu-btn" id="menubtn" data-act="menu" aria-label="Меню"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></button>
 </header>
 
 <main>
@@ -200,15 +336,12 @@
   <section class="view" id="v-more"></section>
 </main>
 
-<button class="fab" id="fab" data-act="newtask" aria-label="Добавить задание">+</button>
-
 <nav id="nav">
-  <button data-tab="today" class="on"><span>🏠</span>Сегодня</button>
-  <button data-tab="tasks"><span>📚</span>Задания</button>
-  <button data-tab="cal"><span>📆</span>Календарь</button>
-  <button data-tab="week"><span>🗓</span>Пары</button>
-  <button data-tab="grades"><span>🎓</span>Баллы</button>
-  <button data-tab="more"><span>⋯</span>Ещё</button>
+  <button data-tab="today" class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11.2 12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.5H9v5.5H5.500A1.5 1.5 0 0 1 4 19z"/></svg>Сегодня</button>
+  <button data-tab="tasks"><svg class="ic" viewBox="0 0 24 24"><path d="m4 7 1.8 1.8L9 5.5M4 16.5l1.8 1.8L9 15M12.5 7.5H20M12.5 17H20"/></svg>Задания</button>
+  <button class="plus" data-act="quickadd" aria-label="Добавить"><span><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+  <button data-tab="week"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="3.500"/><path d="M4 10.5h16M8.500 3.500v4M15.500 3.500v4"/></svg>Расписание</button>
+  <button data-tab="grades"><svg class="ic" viewBox="0 0 24 24"><path d="M5.500 20v-6M12 20V4.5M18.500 20V9.5"/></svg>Баллы</button>
 </nav>
 
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
@@ -218,6 +351,12 @@
 window.addEventListener("DOMContentLoaded", () => {
 const tg = window.Telegram && window.Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
+function applyTheme() {
+  const dark = tg && tg.initData ? tg.colorScheme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+}
+applyTheme();
+try { tg.onEvent("themeChanged", applyTheme); tg.setHeaderColor("secondary_bg_color"); tg.setBackgroundColor("secondary_bg_color"); } catch (e) {}
 
 const WEEKDAYS = ["Понедельник","Вторник","Среда","Четверг","Пятница","Суббота","Воскресенье"];
 const DOW_SHORT = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
@@ -225,7 +364,8 @@ const MONTHS = ["Январь","Февраль","Март","Апрель","Ма�
 const MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
 
 let state = null;
-const ui = { tab: "today", filter: "all", open: null, showDone: false, showYear: false, calY: 0, calM: 0, calDay: null };
+const ui = { tab: "today", filter: "all", open: null, showDone: false, showYear: false, calY: 0, calM: 0, calDay: null,
+  wday: null, editWeek: false, openLesson: null, back: "today", acc: {} };
 
 const $ = (id) => document.getElementById(id);
 const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
@@ -286,34 +426,52 @@ function plural(n, one, few, many) {
   return k === 1 ? one : (k >= 2 && k <= 4 ? few : many);
 }
 
+
+/* ---------- ui helpers ---------- */
+const svg = (d) => `<svg class="ic" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const CHECK = svg("m5 12.5 4.5 4.5L19 7.5");
+const PEN = svg("M5 19l1-4L16.500 4.500a2.100 2.100 0 0 1 3 3L9 18zM14.500 6.500l3 3");
+const TRASH = svg("M5 7h14M9.500 7V4.500h5V7M7 7l1 13h8l1-13");
+function hue(code) { let n = 0; for (const c of String(code)) n = (n * 31 + c.charCodeAt(0)) % 997; return (n * 47) % 360; }
+function mins(t) { const [h, m] = String(t).split(":").map(Number); return h * 60 + m; }
+function span(n) { return n < 60 ? n + " мин" : Math.floor(n / 60) + " ч" + (n % 60 ? " " + (n % 60) + " мин" : ""); }
+function findMark(l, iso) { return state.attendance.marks.find(m => m.date === iso && m.time === l.time && m.subject === l.subject); }
+function infoRow(text) {
+  const m = String(text).match(/^(\p{Extended_Pictographic}\uFE0F?)\s*([\s\S]*)$/u);
+  return `<div class="info"><div class="tile">${m ? m[1] : "⏳"}</div><div class="grow">${esc(m ? m[2] : text)}</div></div>`;
+}
+function accordion(key, title, body, openByDefault, right) {
+  const open = key in ui.acc ? ui.acc[key] : !!openByDefault;
+  return `<details class="card" data-k="${esc(key)}" ${open ? "open" : ""}><summary>${title}${right || ""}</summary><div class="acc-body">${body}</div></details>`;
+}
+
 /* ---------- cards ---------- */
 function taskCard(t, finished) {
   const due = dueLabel(t);
-  const att = t.attachments ? ` · 📎 ${t.attachments}` : "";
   const isOpen = ui.open === t.id;
   let right = "";
   if (state.can_edit) {
     right = finished
-      ? `<button class="check on" data-act="undo" data-id="${t.id}" aria-label="Вернуть">✓</button>`
-      : `<button class="check" data-act="done" data-id="${t.id}" aria-label="Выполнено">✓</button>`;
+      ? `<button class="check on" data-act="undo" data-id="${t.id}" aria-label="Вернуть">${CHECK}</button>`
+      : `<button class="check" data-act="done" data-id="${t.id}" aria-label="Выполнено">${CHECK}</button>`;
   }
   let extra = "";
   if (isOpen) {
     extra += t.description ? `<div class="desc">${esc(t.description)}</div>` : "";
     let btns = "";
     if (t.attachments) btns += `<button class="chipbtn" data-act="files" data-id="${t.id}">📎 Прислать файлы в чат</button>`;
-    if (state.can_edit) btns += `<button class="chipbtn" data-act="edit" data-id="${t.id}">✏️ Изменить</button>` +
-      `<button class="chipbtn danger" data-act="del" data-id="${t.id}">🗑 Удалить</button>`;
+    if (state.can_edit) btns += `<button class="chipbtn" data-act="edit" data-id="${t.id}">Изменить</button>` +
+      `<button class="chipbtn danger" data-act="del" data-id="${t.id}">Удалить</button>`;
     if (btns) extra += `<div class="actions">${btns}</div>`;
     if (t.created_by) extra += `<div class="note">Добавил(а): ${esc(t.created_by)}</div>`;
   }
-  return `<div class="card ${finished ? "done faded" : ""}">
+  return `<div class="card task ${finished ? "done faded" : ""}">
     <div class="row">
-      <div class="emoji">${esc(t.emoji)}</div>
+      <div class="tile" style="--h:${hue(t.subject)}">${esc(t.emoji)}</div>
       <div class="grow" data-act="toggle" data-id="${t.id}">
         <div class="title">${esc(t.title)}</div>
-        <div class="sub">${esc(t.subject_name)}${att}</div>
-        <span class="pill due ${finished ? "" : due.cls}">${esc(due.text)}</span>
+        <div class="sub">${esc(t.subject_name)}</div>
+        <div class="meta"><span class="pill ${finished ? "" : due.cls}">${esc(due.text)}</span>${t.attachments ? `<span class="pill">📎 ${t.attachments}</span>` : ""}</div>
       </div>
       ${right}
     </div>${extra}</div>`;
@@ -325,26 +483,26 @@ function canMiss(iso) {
     !state.academic.holidays[iso] && acPeriods(iso).some(p => p.kind === "study" && p.section === state.attendance.term);
 }
 function missButtons(l, iso) {
-  const mark = state.attendance.marks.find(m => m.date === iso && m.time === l.time && m.subject === l.subject);
+  const mark = findMark(l, iso);
   const chip = (kind, label) => {
     const on = mark && mark.kind === kind;
     return `<button class="chipbtn miss ${on ? "on " + kind : ""}" data-act="miss" data-id="${l.id}" data-iso="${iso}" data-v="${on ? "" : kind}">${on ? "✓ " : ""}${label}</button>`;
   };
-  return `<div class="marks">${chip("late", "опоздал")}${chip("absent", "пропустил")}${mark && mark.source === "poll" ? `<span class="note">из опроса</span>` : ""}</div>`;
+  return `<div class="marks">${chip("late", "Опоздал")}${chip("absent", "Пропустил")}${mark && mark.source === "poll" ? `<span class="note">из опроса</span>` : ""}</div>`;
 }
 const num = (x) => String(x).replace(".", ",");
 function attendanceBlock() {
   const a = state.attendance;
   if (!a || !a.subjects) return "";
-  let h = `<h2>Пропуски · ${esc(a.term.toLowerCase())}</h2>`;
-  if (!a.subjects.length) return h + `<div class="card empty">Добавь свои пары в расписание, и здесь появится счётчик пропусков.</div>`;
-  const pill = { ok: "soon", edge: "late", bad: "late" };
-  h += a.subjects.map(s => `<div class="card"><div class="row"><div class="emoji">${esc(s.emoji)}</div>
-    <div class="grow"><div class="title">${esc(s.name)}</div><div class="sub">пропусков: ${s.absent} · опозданий: ${s.late}</div>
-    <div class="sub">всего пар: ${s.total}${s.attestation_stricter ? " · лимит " + s.attestation + "-й аттестации" : ""}</div>
-    <span class="pill due ${pill[s.status]}">${s.status === "bad" ? "лимит превышен" : "можно ещё " + num(s.left)}</span></div>
-    <button class="chipbtn" data-act="attedit" data-v="${esc(s.code)}" aria-label="Изменить пропуски">✏️</button></div></div>`).join("");
-  return h + `<div class="note" style="padding:0 4px">Отмечай пары на вкладке «Сегодня», за прошлые дни — в календаре, а ✏️ задаёт числа вручную. Опоздание считается за половину пропуска; если опоздал надолго, отмечай «пропустил». Лимит 30%, точные правила смотри в силлабусе.</div>`;
+  let h = `<h2 id="sec-att">Пропуски</h2><div class="sub" style="margin:-6px 2px 10px">${esc(a.term)}</div>`;
+  if (!a.subjects.length) return h + `<div class="card empty"><span class="big">🗓</span>Добавь свои пары в расписание, и здесь появится счётчик пропусков.</div>`;
+  h += a.subjects.map(s => `<div class="card" data-act="attedit" data-v="${esc(s.code)}" role="button" tabindex="0"><div class="row"><div class="tile" style="--h:${hue(s.code)}">${esc(s.emoji)}</div>
+    <div class="grow"><div class="title">${esc(s.name)}</div>
+    <div class="sub"><span class="nw">пропусков ${s.absent},</span> <span class="nw">опозданий ${s.late}</span></div>
+    <div class="sub">всего пар ${s.total}${s.attestation_stricter ? ", лимит " + s.attestation + "-й аттестации" : ""}</div></div>
+    <div class="left ${s.status}">${s.status === "bad" ? `<b>!</b><span>лимит превышен</span>` : `<b>${num(s.left)}</b><span>можно ещё</span>`}</div>
+    <span class="chev">›</span></div></div>`).join("");
+  return h + accordion("att-help", "Как считаются пропуски", `<div class="sub">Отмечай пары на экране «Сегодня», за прошлые дни — в календаре. Нажми на предмет, чтобы задать числа вручную. Опоздание считается за половину пропуска; если опоздал надолго, отмечай «Пропустил». Лимит 30%, точные правила смотри в силлабусе.</div>`);
 }
 function attForm(code) {
   const s = state.attendance.subjects.find(x => x.code === code);
@@ -363,18 +521,27 @@ function attForm(code) {
 
 function lessonCard(l, opts) {
   opts = opts || {};
-  const dim = opts.ended ? ' style="opacity:.5"' : "";  // the absence button stays bright after the class
-  return `<div class="card ${opts.now ? "now" : ""}"><div class="row">
-    <div class="time"${dim}>${esc(l.time)}</div>
-    <div class="grow"${dim}><div class="title">${esc(l.emoji)} ${esc(l.subject_name)}</div>
-    <div class="sub">каб. ${esc(l.room)}${l.room_info ? " · " + esc(l.room_info) : ""}</div></div>
-    ${opts.del && state.can_schedule ? `<button class="chipbtn danger" data-act="dellesson" data-id="${l.id}" aria-label="Удалить пару">🗑</button>` : ""}
-  </div>${opts.date ? missButtons(l, opts.date) : ""}</div>`;
+  const end = l.break_after ? l.break_after.from : "";
+  let marks = "", tap = "";
+  if (opts.date) {
+    const key = opts.date + ":" + l.id;
+    const started = opts.date < state.today || l.time <= state.now;
+    if (started || findMark(l, opts.date) || ui.openLesson === key) marks = missButtons(l, opts.date);
+    else tap = ` data-act="openlesson" data-v="${key}"`;
+  }
+  return `<div class="tl ${opts.now ? "now" : ""} ${opts.ended && !opts.now ? "past" : ""}">
+    <div class="tl-time"><b>${esc(l.time)}</b><span>${esc(end)}</span></div>
+    <div class="card"${tap}><div class="row body">
+      <div class="tile" style="--h:${hue(l.subject)}">${esc(l.emoji)}</div>
+      <div class="grow"><div class="title">${esc(l.subject_name)}</div>
+      <div class="sub">каб. ${esc(l.room)}${l.room_info ? ", " + esc(l.room_info) : ""}</div></div>
+      ${opts.del && state.can_schedule ? `<button class="iconbtn danger" data-act="dellesson" data-id="${l.id}" aria-label="Удалить пару">${TRASH}</button>` : ""}
+    </div>${marks}</div></div>`;
 }
 
 function breakRow(l) {
   const b = l.break_after;
-  return b ? `<div class="break">☕ Перерыв ${esc(b.text)} · ${esc(b.from)}–${esc(b.to)}</div>` : "";
+  return b ? `<div class="break">☕ Перерыв ${esc(b.text)}</div>` : "";
 }
 
 function bdayPill(b) {
@@ -384,10 +551,10 @@ function bdayPill(b) {
 /* ---------- views ---------- */
 function renderProgress() {
   const { done, todo } = state.stats; const total = done + todo;
-  if (!total) { $("progress").innerHTML = ""; return; }
+  if (!total) return "";
   const pct = Math.round(done / total * 100);
-  $("progress").innerHTML = `<div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="cap">Ты выполнил(а) ${done} из ${total} · осталось ${todo}</div>`;
+  return `<div class="card progress"><div class="pct">${pct}%</div>
+    <div class="grow"><div class="sub">Выполнено ${done} из ${total}, осталось ${todo}</div><div class="bar"><i style="width:${pct}%"></i></div></div></div>`;
 }
 
 function renderToday() {
@@ -396,40 +563,51 @@ function renderToday() {
   const soon = state.tasks.filter(t => t.overdue || daysFromToday(t.due_date) <= 2).slice(0, 5);
   const b = state.birthdays[0];
   const off = state.academic.no_classes, soonest = state.academic.countdown || [];
-  let h = acDay(state.today);
-  if (soonest.length) h += `<div class="card acad">${soonest.map(x => `<div>${esc(x)}</div>`).join("")}</div>`;
-  h += "<h2>Пары сегодня</h2>";
-  if (off) h += `<div class="card empty">Сегодня пар нет 🎉<br>${esc(off)}</div>`;
-  else if (!lessons.length) h += `<div class="card empty">Сегодня пар нет 🎉</div>`;
-  if (!off) lessons.forEach(l => { h += lessonCard(l, { ended: l.time < state.now, date: canMiss(state.today) ? state.today : "" }) + breakRow(l); });
-  h += "<h2>Скоро сдавать</h2>";
-  if (!soon.length) h += `<div class="card empty">Ближайших дедлайнов нет ✅</div>`;
+  let h = heroHtml(lessons, off);
+  const short = [["sec-att", "🙋", "Пропуски"], ["sec-rem", "⏰", "Напоминания"], ["sec-bday", "🎂", "Праздники"], ["sec-syl", "📋", "Силлабусы"]];
+  if (!(state.attendance && state.attendance.subjects)) short.shift();
+  if (!(GR && GR.syllabi)) short.pop();
+  h += `<div class="shortcuts" style="grid-template-columns:repeat(${short.length},1fr)">${short.map(([s, i, n]) =>
+    `<button data-act="section" data-v="${s}"><span>${i}</span>${n === "Праздники" ? "Дни рожд." : n}</button>`).join("")}</div>`;
+  const info = acLines(state.today).concat(soonest);
+  if (info.length) h += `<div class="card infocard">${info.map(x => infoRow(x)).join("")}</div>`;
+  h += `<h2>Скоро сдавать<button class="link" data-act="tab" data-v="tasks">Все задания</button></h2>`;
+  if (!soon.length) h += `<div class="card empty"><b>Всё сдано</b>Ближайших дедлайнов нет ✅</div>`;
   soon.forEach(t => { h += taskCard(t, false); });
+  h += renderProgress();
+  if (lessons.length && !off) {
+    h += `<h2>Пары сегодня</h2>`;
+    lessons.forEach(l => {
+      const end = l.break_after ? l.break_after.from : "";
+      const isNow = l.time <= state.now && end && state.now < end;
+      h += lessonCard(l, { now: isNow, ended: l.time < state.now, date: canMiss(state.today) ? state.today : "" }) + breakRow(l);
+    });
+  }
   if (b) {
-    h += "<h2>Ближайший день рождения</h2>";
-    h += `<div class="card"><div class="row"><div class="emoji">🎂</div><div class="grow">
-      <div class="title">${esc(b.name)}</div><div class="sub">${b.day} ${MONTHS_GEN[b.month - 1]}</div></div>${bdayPill(b)}</div></div>`;
+    h += "<h2>Ближайший день рождения</h2>" + bdayCard(b, false);
   }
   $("v-today").innerHTML = h;
 }
 
 function renderTasks() {
-  const used = new Set(state.tasks.map(t => t.subject));
-  let h = `<div class="filters"><button data-act="filter" data-v="all" class="${ui.filter === "all" ? "on" : ""}">Все</button>` +
+  const used = new Set(state.tasks.concat(state.done_tasks).map(t => t.subject));
+  const mine = (t) => ui.filter === "all" || t.subject === ui.filter;
+  const list = state.tasks.filter(mine), fin = state.done_tasks.filter(mine);
+  let h = `<div class="seg"><button data-act="donetab" data-v="0" class="${ui.showDone ? "" : "on"}">Активные (${list.length})</button>
+    <button data-act="donetab" data-v="1" class="${ui.showDone ? "on" : ""}">Выполненные (${fin.length})</button></div>`;
+  h += `<div class="chips" data-s="tasks"><button data-act="filter" data-v="all" class="${ui.filter === "all" ? "on" : ""}">Все предметы</button>` +
     state.subjects.filter(s => used.has(s.code)).map(s =>
       `<button data-act="filter" data-v="${esc(s.code)}" class="${ui.filter === s.code ? "on" : ""}">${esc(s.emoji)} ${esc(s.name)}</button>`).join("") + `</div>`;
-  const list = state.tasks.filter(t => ui.filter === "all" || t.subject === ui.filter);
-  if (!list.length) h += `<div class="card empty" style="margin-top:12px">Невыполненных заданий нет 🎉</div>`;
-  const groups = [["Просрочено", t => t.overdue], ["Сегодня", t => !t.overdue && daysFromToday(t.due_date) === 0],
-    ["Завтра", t => !t.overdue && daysFromToday(t.due_date) === 1], ["Позже", t => !t.overdue && daysFromToday(t.due_date) > 1]];
-  groups.forEach(([name, fn]) => {
-    const g = list.filter(fn);
-    if (g.length) h += `<h2>${name} · ${g.length}</h2>` + g.map(t => taskCard(t, false)).join("");
-  });
-  const fin = state.done_tasks.filter(t => ui.filter === "all" || t.subject === ui.filter);
-  if (fin.length) {
-    h += `<h2>Выполненные · ${fin.length}<button class="link" data-act="toggledone">${ui.showDone ? "Скрыть" : "Показать"}</button></h2>`;
-    if (ui.showDone) h += fin.map(t => taskCard(t, true)).join("");
+  if (ui.showDone) {
+    h += `<div style="margin-top:12px">${fin.length ? fin.map(t => taskCard(t, true)).join("") : `<div class="card empty"><b>Пока пусто</b>Здесь появятся выполненные задания.</div>`}</div>`;
+  } else {
+    if (!list.length) h += `<div class="card empty" style="margin-top:12px"><span class="big">🎉</span><b>Всё сделано</b>Невыполненных заданий нет.</div>`;
+    const groups = [["Просрочено", t => t.overdue], ["Сегодня", t => !t.overdue && daysFromToday(t.due_date) === 0],
+      ["Завтра", t => !t.overdue && daysFromToday(t.due_date) === 1], ["Позже", t => !t.overdue && daysFromToday(t.due_date) > 1]];
+    groups.forEach(([name, fn]) => {
+      const g = list.filter(fn);
+      if (g.length) h += `<h2>${name}<span class="pill ${name === "Просрочено" ? "late" : ""}">${g.length}</span></h2>` + g.map(t => taskCard(t, false)).join("");
+    });
   }
   if (!state.can_edit) h += `<div class="note" style="text-align:center;padding:10px">Отмечать и добавлять задания могут участники с доступом к заданиям.</div>`;
   $("v-tasks").innerHTML = h;
@@ -455,38 +633,30 @@ function acSpan(p) {
 }
 function acLine(p) {
   const now = p.start <= state.today && state.today <= p.end;
-  return `<div class="${now ? "acnow" : ""}">${AC_ICONS[p.kind]} ${acSpan(p)} ${esc(p.title)}</div>`;
+  return `<div class="info ${now ? "acnow" : ""}"><div class="tile">${AC_ICONS[p.kind]}</div><div class="grow">${esc(p.title)}<div class="sub">${acSpan(p)}</div></div></div>`;
 }
 function acDay(iso) {
-  const found = acPeriods(iso), holiday = state.academic.holidays[iso], lines = [];
-  if (holiday) lines.push("🎉 Праздник: " + holiday);
-  if (acOff(iso) && !(found[0] && found[0].kind === "break")) lines.push("🔴 Выходной");
-  else if (found[0] && !holiday) {
-    const study = found.find(p => p.kind === "study");
-    const week = study ? " · " + (Math.floor(Math.round((parseDate(iso) - parseDate(study.start)) / 86400000) / 7) + 1) + "-я неделя" : "";
-    lines.push(AC_ICONS[found[0].kind] + " " + found[0].title + week);
-  }
-  if (found.some(p => p.kind === "summer")) lines.push("☀️ Идёт летний семестр");
-  return lines.length ? `<div class="card acad">${lines.map(l => `<div>${esc(l)}</div>`).join("")}</div>` : "";
+  const lines = acLines(iso);
+  return lines.length ? `<div class="card infocard" style="margin:0 0 8px">${lines.map(x => infoRow(x)).join("")}</div>` : "";
 }
 function acMonth(y, m) {
   const from = isoOf(y, m, 1), to = isoOf(y, m, new Date(y, m + 1, 0).getDate());
   const lines = state.academic.periods.filter(p => p.start <= to && p.end >= from).map(acLine)
-    .concat(Object.keys(state.academic.holidays).sort().filter(d => d >= from && d <= to)
-      .map(d => `<div>🎉 ${d.slice(8)}.${d.slice(5, 7)} ${esc(state.academic.holidays[d])}</div>`));
-  return lines.length ? `<h2>В этом месяце</h2><div class="card acad">${lines.join("")}</div>` : "";
+    .concat(Object.keys(state.academic.holidays).sort().filter(d => d >= from && d <= to).map(holidayRow));
+  return lines.length ? `<h2>В этом месяце</h2><div class="card infocard">${lines.join("")}</div>` : "";
 }
 function acYear() {
   let h = `<h2>${esc(state.academic.title)}<button class="link" data-act="toggleyear">${ui.showYear ? "Скрыть" : "Показать"}</button></h2>`;
   if (!ui.showYear) return h;
-  let section = null, body = "";
+  let section = null, rows = "";
+  const flush = () => { if (rows) h += `<div class="sub" style="margin:10px 4px 6px;font-weight:700">${esc(section)}</div><div class="card infocard" style="margin-top:0">${rows}</div>`; rows = ""; };
   state.academic.periods.forEach(p => {
-    if (p.section !== section) { section = p.section; body += `<h2>${esc(section)}</h2>`; }
-    body += acLine(p);
+    if (p.section !== section) { flush(); section = p.section; }
+    rows += acLine(p);
   });
-  body += "<h2>Праздники</h2>" + Object.keys(state.academic.holidays).sort()
-    .map(d => `<div>🎉 ${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)} ${esc(state.academic.holidays[d])}</div>`).join("");
-  return h + `<div class="card acad">${body}</div>`;
+  flush();
+  section = "Праздники"; rows = Object.keys(state.academic.holidays).sort().map(holidayRow).join(""); flush();
+  return h;
 }
 
 function renderCal() {
@@ -495,7 +665,7 @@ function renderCal() {
   const byDate = {};
   all.forEach(t => { (byDate[t.due_date] = byDate[t.due_date] || []).push(t); });
   const first = new Date(y, m, 1), offset = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
-  let h = `<div class="cal-head"><button data-act="calnav" data-d="-1">‹</button><b>${MONTHS[m]} ${y}</b><button data-act="calnav" data-d="1">›</button></div><div class="cal-grid">` +
+  let h = schedSeg("cal") + `<div class="card calcard"><div class="cal-head"><button data-act="calnav" data-d="-1" aria-label="Прошлый месяц">‹</button><b>${MONTHS[m]} ${y}</b><button data-act="calnav" data-d="1" aria-label="Следующий месяц">›</button></div><div class="cal-grid">` +
     DOW_SHORT.map(d => `<div class="dow">${d}</div>`).join("");
   for (let i = 0; i < offset; i++) h += `<div class="day blank"></div>`;
   for (let d = 1; d <= days; d++) {
@@ -503,15 +673,15 @@ function renderCal() {
     let dot = "";
     if (list.length) {
       const hasTodo = list.some(t => !t.fin), late = list.some(t => !t.fin && t.overdue);
-      dot = `<i class="${late ? "late" : (hasTodo ? "" : "allok")}"></i>`;
+      dot = `<u class="${late ? "late" : (hasTodo ? "" : "allok")}"></u>`;
     }
     h += `<button class="day ${acClass(iso)} ${iso === state.today ? "today" : ""} ${iso === ui.calDay ? "sel" : ""}" data-act="calday" data-iso="${iso}">${d}${dot}</button>`;
   }
   h += "</div>";
-  h += `<div class="legend"><span class="k-holiday">🎉 праздник</span><span class="k-break">🏖 каникулы</span><span class="k-control">⚡ рубежка</span><span class="k-exam">📝 сессия</span><span class="k-practice">🛠 практика</span><span style="color:var(--danger)">красное число: выходной</span></div>`;
+  h += `<div class="legend"><span class="k-holiday"><i></i>праздник</span><span class="k-break"><i></i>каникулы</span><span class="k-control"><i></i>рубежка</span><span class="k-exam"><i></i>сессия</span><span class="k-practice"><i></i>практика</span><span style="color:var(--danger)">красное число — выходной</span></div></div>`;
   if (ui.calDay) {
     const list = byDate[ui.calDay] || [], d = parseDate(ui.calDay);
-    h += `<h2>${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${state.can_edit ? `<button class="link" data-act="newtask" data-date="${ui.calDay}">+ Добавить</button>` : ""}</h2>`;
+    h += `<h2>${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${state.can_edit ? `<button class="link" data-act="newtask" data-date="${ui.calDay}">+ Задание</button>` : ""}</h2>`;
     h += acDay(ui.calDay);
     if (canMiss(ui.calDay)) {
       const wd = (d.getDay() + 6) % 7;
@@ -524,13 +694,20 @@ function renderCal() {
 }
 
 function renderWeek() {
-  let h = state.can_schedule ? `<div style="margin-top:14px"><button class="btn" data-act="newlesson">+ Добавить пару</button></div>` : "";
-  for (let i = 0; i < 7; i++) {
-    const list = state.lessons.filter(l => l.weekday === i);
-    if (!list.length) continue;
-    h += `<h2 class="${i === state.weekday ? "today" : ""}">${WEEKDAYS[i]}${i === state.weekday ? " · сегодня" : ""}</h2>` + list.map(l => lessonCard(l, { now: i === state.weekday, del: true }) + breakRow(l)).join("");
-  }
-  if (!state.lessons.length) h += `<div class="card empty" style="margin-top:12px">Расписание пока пустое.</div>`;
+  const sel = ui.wday == null ? state.weekday : ui.wday;
+  const list = state.lessons.filter(l => l.weekday === sel);
+  let h = schedSeg("week") + `<div class="week">${DOW_SHORT.map((n, i) => {
+    const c = state.lessons.filter(l => l.weekday === i).length;
+    return `<button class="${i === sel ? "on" : ""} ${i === state.weekday ? "today" : ""}" data-act="wday" data-v="${i}" aria-label="${WEEKDAYS[i]}, пар: ${c}">${n}<i>${"<u></u>".repeat(Math.min(c, 5))}</i></button>`;
+  }).join("")}</div>`;
+  h += `<h2>${WEEKDAYS[sel]}${state.can_schedule && list.length ? `<button class="link" data-act="editweek">${ui.editWeek ? "Готово" : "Изменить"}</button>` : ""}</h2>`;
+  list.forEach(l => {
+    const end = l.break_after ? l.break_after.from : "";
+    h += lessonCard(l, { now: sel === state.weekday && l.time <= state.now && end && state.now < end, del: ui.editWeek }) + breakRow(l);
+  });
+  if (!state.lessons.length) h += `<div class="card empty"><b>Расписание пока пустое</b>${state.can_schedule ? "Добавь первую пару кнопкой ниже." : ""}</div>`;
+  else if (!list.length) h += `<div class="card empty"><span class="big">😌</span><b>Пар нет</b>В этот день можно отдохнуть.</div>`;
+  if (state.can_schedule) h += `<button class="addline" data-act="newlesson">+ Добавить пару</button>`;
   $("v-week").innerHTML = h;
 }
 
@@ -544,25 +721,21 @@ function remWhen(r) {
 function renderMore() {
   const subs = GR && GR.syllabi ? state.subjects.filter(s => GR.syllabi[s.code]) : [];
   let h = attendanceBlock();
-  h += subs.length ? `<h2>Силлабусы</h2><div class="tiles">${subs.map(s => `<button data-act="syllabus" data-v="${esc(s.code)}"><span>${esc(s.emoji)}</span>${esc(s.name)}</button>`).join("")}</div>` : "";
-  h += `<h2>Напоминания<button class="link" data-act="newrem">+ Добавить</button></h2>`;
+  h += subs.length ? `<h2 id="sec-syl">Силлабусы</h2><div class="tiles">${subs.map(s => `<button data-act="syllabus" data-v="${esc(s.code)}"><div class="tile" style="--h:${hue(s.code)}">${esc(s.emoji)}</div>${esc(s.name)}</button>`).join("")}</div>` : "";
+  h += `<h2 id="sec-rem">Напоминания<button class="link" data-act="newrem">+ Добавить</button></h2>`;
   h += (state.reminders || []).length ? state.reminders.map(r => `<div class="card"><div class="row">
-      <div class="emoji">⏰</div><div class="grow"><div class="title">${esc(r.text)}</div>
-      <div class="sub">${esc(remWhen(r))}${r.mine_chat ? "" : " · в группу"}</div></div>
-      <button class="chipbtn danger" data-act="delrem" data-id="${r.id}" aria-label="Удалить">🗑</button>
-    </div></div>`).join("") : `<div class="card empty">Напоминаний пока нет. Они приходят тебе в чат с ботом.</div>`;
-  h += `<h2>Дни рождения<button class="link" data-act="newbday">+ Добавить</button></h2>`;
-  h += state.birthdays.length ? state.birthdays.map(b => `<div class="card"><div class="row">
-      <div class="emoji">🎂</div><div class="grow"><div class="title">${esc(b.name)}</div>
-      <div class="sub">${b.day} ${MONTHS_GEN[b.month - 1]}</div></div>${bdayPill(b)}
-      ${b.can_delete ? `<button class="chipbtn danger" data-act="delbday" data-id="${b.id}" aria-label="Удалить">🗑</button>` : ""}
-    </div></div>`).join("") : `<div class="card empty">Дней рождения пока нет.</div>`;
+      <div class="tile" style="--h:40">⏰</div><div class="grow"><div class="title">${esc(r.text)}</div>
+      <div class="sub">${esc(remWhen(r))}${r.mine_chat ? "" : ", в группу"}</div></div>
+      <button class="iconbtn danger" data-act="delrem" data-id="${r.id}" aria-label="Удалить">${TRASH}</button>
+    </div></div>`).join("") : `<div class="card empty"><b>Напоминаний пока нет</b>Они будут приходить тебе в чат с ботом.</div>`;
+  h += `<h2 id="sec-bday">Дни рождения<button class="link" data-act="newbday">+ Добавить</button></h2>`;
+  h += state.birthdays.length ? state.birthdays.map(b => bdayCard(b, true)).join("") : `<div class="card empty">Дней рождения пока нет.</div>`;
   if (state.is_admin && state.db) {
     const d = state.db;
-    h += `<h2>Сервер</h2><div class="card"><div class="row"><div class="emoji">🗄</div><div class="grow">
+    h += `<h2>Сервер</h2><div class="card"><div class="row"><div class="tile">🗄</div><div class="grow">
       <div class="title">${d.postgres ? "База данных: " + esc(d.active) : "Локальная база (SQLite)"}</div>
       <div class="sub">${d.postgres ? "Баз в цепочке: " + d.count : "Резервирование не настроено"}</div></div>
-      <span class="pill ${d.on_primary ? "soon" : "late"}">${d.on_primary ? "основная" : "резервная!"}</span></div>
+      <span class="pill ${d.on_primary ? "okp" : "late"}">${d.on_primary ? "основная" : "резервная!"}</span></div>
       ${!d.on_primary ? `<div class="desc">Основная база была недоступна — данные с момента переключения лежат только в резервной.</div>` : ""}</div>`;
   }
   $("v-more").innerHTML = h;
@@ -651,70 +824,56 @@ function gMode(code, sc) {
   return gui.mode[code];
 }
 function gActive(code, sc) { const sy = GR.syllabi[code]; return gMode(code, sc) === "lms" ? gLmsSy(sy) : sy; }
-function gResultHtml(sy, sc) {
-  const r = gcalc(sy, sc);
-  const letter = gletter(r.cur, sy);
-  let h = gRiskHtml(gui.sub, sc) + `<div class="gr-head"><div><div class="sub">Сейчас набрано</div><div class="gr-big">${fmt2(r.cur)}<span class="sub" style="font-size:18px"> / 100</span></div></div>
-    <div class="gr-letter">${r.all ? "Итог: " + letter : r.pace === null ? "" : "прогноз: " + gletter(r.pace * 100, sy)}</div></div>
-    <div class="gr-grid">
-      <div class="box"><span class="sub">Максимум теперь</span><b>${fmt2(r.best)}</b></div>
-      <div class="box"><span class="sub">Потеряно</span><b>${fmt(100 - r.best)}</b></div>
-      <div class="box"><span class="sub">Осталось оценить</span><b>${fmt(r.remCp)}</b></div>
-      <div class="box"><span class="sub">Прогноз (в том же темпе)</span><b>${r.pace === null ? "—" : fmt(r.pace * 100) + " · " + gletter(r.pace * 100, sy)}</b></div>
-    </div>`;
-  r.atts.forEach((a, i) => {
-    h += `<div style="margin-top:14px"><div class="sub" style="font-weight:600">${esc(sy.atts[i].name)} — ${fmt(a.total)} / 100 <span style="font-weight:400">(в курс: ${fmt(a.contrib)} из ${fmt(sy.weights[i] * 100)})</span></div>`;
-    if (sy.atts[i].reg.length) h += `<div class="partrow"><span>РегМид (работы до экзамена)</span><span>${fmt(a.reg.earned)} / ${fmt(a.reg.max)}${a.reg.gmax ? " · " + fmt(a.reg.earned / a.reg.gmax * 100) + "%" : ""}</span></div>`;
-    h += `<div class="partrow"><span>Мид / Энд (экзамен)</span><span>${fmt(a.exam.earned)} / ${fmt(a.exam.max)}${a.exam.gmax ? " · " + fmt(a.exam.earned / a.exam.gmax * 100) + "%" : ""}</span></div></div>`;
-  });
-  if (sy.final) h += `<div class="partrow" style="margin-top:8px"><span>Финал (вклад в курс)</span><span>${isNum(sc.final) ? fmt(sc.final / sy.final.outof * r.cpFinal) : "—"} / ${fmt(r.cpFinal)}</span></div>`;
-  gwarnings(sy, r, sc).forEach(([t, m]) => h += `<div class="warn ${t === "soft" ? "soft" : ""}">⚠️ ${esc(m)}</div>`);
-  h += `<label style="margin-top:14px">Какую оценку хочу</label><select id="gr-target">${TARGETS.map(([n, v]) => `<option value="${v}" ${v === gui.target ? "selected" : ""}>${n} (от ${v})</option>`).join("")}</select>`;
-  h += `<div id="gr-need">${gtargetText(sy, r, gui.target)}</div>`;
-  return h;
-}
 function renderGrades() {
   const el = $("v-grades");
   if (!GR || !GR.syllabi) { el.innerHTML = `<div class="card empty">Данные силлабусов недоступны.</div>`; return; }
-  const seg = `<div class="seg"><button class="${gui.view !== "gpa" ? "on" : ""}" data-act="gview" data-v="subjects">🎯 Итоговая оценка</button>
-    <button class="${gui.view === "gpa" ? "on" : ""}" data-act="gview" data-v="gpa">📊 GPA</button></div>`;
+  const seg = `<div class="seg"><button class="${gui.view !== "gpa" ? "on" : ""}" data-act="gview" data-v="subjects">По предмету</button>
+    <button class="${gui.view === "gpa" ? "on" : ""}" data-act="gview" data-v="gpa">GPA и стипендия</button></div>`;
   if (gui.view === "gpa") { el.innerHTML = seg + gpaHtml(); gpaRefresh(); return; }
   const subs = state.subjects.filter(s => GR.syllabi[s.code]);
   if (!subs.length) { el.innerHTML = `<div class="card empty">Нет предметов.</div>`; return; }
   if (!gui.sub || !GR.syllabi[gui.sub]) gui.sub = subs[0].code;
   const sy = GR.syllabi[gui.sub];
   const sc = (state.grades && state.grades[gui.sub]) || {};
-  let h = seg + `<div class="filters">${subs.map(s => `<button class="${s.code === gui.sub ? "on" : ""}" data-act="gsub" data-v="${esc(s.code)}">${esc(s.emoji)} ${esc(s.name)}</button>`).join("")}</div>`;
-  h += `<details class="card" style="margin-top:12px" ${gui.openSyl ? "open" : ""}><summary>📋 ${esc(sy.title)}${sy.credits ? " · " + sy.credits + " кр." : ""} — кратко о курсе</summary>
-    <div class="sub" style="margin-top:8px">${sy.final ? `Итог = ${sy.weights[0] * 100}% 1-я аттестация + ${sy.weights[1] * 100}% 2-я + ${sy.weights[2] * 100}% финал` : `Итог = ${sy.weights[0] * 100}% Midterm + ${sy.weights[1] * 100}% Endterm`}</div>
-    ${sy.note ? `<div class="note">${esc(sy.note)}</div>` : ""}<ul>${sy.facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul></details>`;
   const mode = gMode(gui.sub, sc);
-  h += `<div class="filters" style="margin-top:10px"><button class="${mode === "detail" ? "on" : ""}" data-act="gmode" data-v="detail">По каждой работе</button>
-    <button class="${mode === "lms" ? "on" : ""}" data-act="gmode" data-v="lms">Итоги из LMS (Register)</button></div>`;
+  let h = seg + `<div id="gr-mini"></div><div class="chips" data-s="grades">${subs.map(s => `<button class="${s.code === gui.sub ? "on" : ""}" data-act="gsub" data-v="${esc(s.code)}">${esc(s.emoji)} ${esc(s.name)}</button>`).join("")}</div>`;
+  h += `<div class="card" style="margin-top:10px" id="gr-out"></div><div id="gr-alerts"></div>`;
+  h += `<h2>Мои баллы</h2><div class="seg"><button class="${mode === "detail" ? "on" : ""}" data-act="gmode" data-v="detail">По каждой работе</button>
+    <button class="${mode === "lms" ? "on" : ""}" data-act="gmode" data-v="lms">Итоги из LMS</button></div>`;
   const inp = (k, max, val) => `<input type="text" inputmode="decimal" autocomplete="off" data-max="${max}" placeholder="—" data-gk="${esc(k)}" value="${isNum(val) ? val : ""}"><span class="of">/ ${max}</span>`;
+  const line = (title, sub, k, max) => `<div class="grin"><div class="grow"><div>${title}</div><div class="sub" style="font-size:12px">${sub}</div></div>${inp(k, max, sc[k])}</div>`;
   if (mode === "lms") {
-    h += `<h2>Из журнала LMS</h2><div class="card"><div class="note" style="margin:0 0 6px">Впиши числа 0–100 как в LMS: Register Midterm, Register Endterm и финал. Пока не оценено — оставь пустым.</div>`;
-    sy.atts.forEach((a, i) => { h += `<div class="grin"><div class="grow"><div style="font-size:15px">${i === 0 ? "Register Midterm" : "Register Endterm"}</div><div class="sub" style="font-size:12px">${esc(a.name)} · вес в курсе ${sy.weights[i] * 100}%</div></div>${inp("att" + (i + 1), 100, sc["att" + (i + 1)])}</div>`; });
-    if (sy.final) h += `<div class="grin"><div class="grow"><div style="font-size:15px">Финал</div><div class="sub" style="font-size:12px">${esc(sy.final.l)} · вес в курсе ${sy.weights[2] * 100}%</div></div>${inp("final", sy.final.outof, sc.final)}</div>`;
+    h += `<div class="card"><div class="sub">Впиши числа 0–100 как в LMS. Пока не оценено — оставь пустым.</div>`;
+    sy.atts.forEach((a, i) => { h += line(i === 0 ? "Register Midterm" : "Register Endterm", `${esc(a.name)}, вес в курсе ${sy.weights[i] * 100}%`, "att" + (i + 1), 100); });
+    if (sy.final) h += line("Финал", `${esc(sy.final.l)}, вес в курсе ${sy.weights[2] * 100}%`, "final", sy.final.outof);
     h += `</div>`;
   } else {
-    h += `<div class="note" style="margin:8px 4px 0">Оценки вводи в процентах (0–100), как в LMS. Если в строке несколько оценок (например, все practice-задания), впиши их через пробел — посчитаю среднее.</div>`;
-    sy.atts.forEach((a) => {
-      h += `<h2>${esc(a.name)}</h2><div class="card">`;
-      const row = (c) => `<div class="grin"><div class="grow"><div style="font-size:15px">${esc(c.l)}</div><div class="sub" style="font-size:12px">вес в аттестации: ${fmt(c.max)} б.</div></div>${inp(c.k, c.outof, sc[c.k])}</div>`;
-      if (a.reg.length) h += `<div class="sub" style="font-weight:600;margin-bottom:2px">РегМид — работы до экзамена</div>` + a.reg.map(row).join("");
-      h += `<div class="sub" style="font-weight:600;margin:${a.reg.length ? "10px" : "0"} 0 2px">Мид / Энд — экзамен</div>` + a.exam.map(row).join("") + `</div>`;
+    h += `<div class="sub" style="margin:0 4px 10px">Вводи проценты (0–100). Несколько оценок в одной строке впиши через пробел — посчитаю среднее.</div>`;
+    const full = (a) => a.reg.concat(a.exam).every(c => isNum(sc[c.k]));
+    const openIdx = sy.atts.findIndex(a => !full(a));
+    sy.atts.forEach((a, i) => {
+      const row = (c) => line(esc(c.l), `вес в аттестации: ${fmt(c.max)} б.`, c.k, c.outof);
+      let body = "";
+      if (a.reg.length) body += `<div class="grp">Работы до экзамена (РегМид)</div>` + a.reg.map(row).join("");
+      body += `<div class="grp">Экзамен (Мид / Энд)</div>` + a.exam.map(row).join("");
+      h += accordion(gui.sub + "-att" + i, esc(a.name), body, i === openIdx, `<span class="val" id="gr-att-${i}"></span>`);
     });
-    if (sy.final) h += `<h2>Финал</h2><div class="card"><div class="grin"><div class="grow"><div style="font-size:15px">${esc(sy.final.l)}</div><div class="sub" style="font-size:12px">вес в курсе: ${sy.weights[2] * 100}%</div></div>${inp("final", sy.final.outof, sc.final)}</div></div>`;
+    if (sy.final) h += `<div class="card">${line("Финал", `${esc(sy.final.l)}, вес в курсе ${sy.weights[2] * 100}%`, "final", sy.final.outof)}</div>`;
   }
-  h += `<h2>Кредиты и посещаемость</h2><div class="card"><div class="three" style="grid-template-columns:1fr 1fr 1fr">
+  h += `<h2>Моя цель</h2><div class="card"><label style="margin-top:0" for="gr-target">Какую оценку хочу</label><select id="gr-target">${TARGETS.map(([n, v]) => `<option value="${v}" ${v === gui.target ? "selected" : ""}>${n} (от ${v})</option>`).join("")}</select><div id="gr-need"></div></div>`;
+  h += `<h2>Подробнее</h2>`;
+  h += accordion(gui.sub + "-parts", "Разбивка по аттестациям", `<div id="gr-parts"></div>`);
+  h += accordion(gui.sub + "-cr", "Кредиты и посещаемость", `<div class="three" style="grid-template-columns:1fr 1fr 1fr">
     <div><label style="margin-top:0">Кредиты</label><input data-gk="_cr" data-max="30" inputmode="decimal" autocomplete="off" placeholder="${sy.credits || "5"}" value="${isNum(sc._cr) ? sc._cr : ""}"></div>
-    <div><label style="margin-top:0">Занятий всего</label><input data-gk="_at" data-max="500" inputmode="numeric" autocomplete="off" placeholder="30" value="${isNum(sc._at) ? sc._at : ""}"></div>
+    <div><label style="margin-top:0">Занятий</label><input data-gk="_at" data-max="500" inputmode="numeric" autocomplete="off" placeholder="30" value="${isNum(sc._at) ? sc._at : ""}"></div>
     <div><label style="margin-top:0">Пропущено</label><input data-gk="_am" data-max="500" inputmode="numeric" autocomplete="off" placeholder="5" value="${isNum(sc._am) ? sc._am : ""}"></div></div>
-    <div class="note">Нужны для проверки риска FX / ретейка и цены ретейка: вес предмета смотри в Curriculum на du.astanait.edu.kz.</div></div>`;
-  h += `<h2>Итог</h2><div class="card" id="gr-out">${gResultHtml(gActive(gui.sub, sc), sc)}</div>
-    <div class="note" style="margin:6px 4px">Оставляй поле пустым, пока работа не оценена. Баллы сохраняются на сервере. Режим «Итоги из LMS» берёт готовые Register Midterm / Endterm, «По каждой работе» считает сам. Расчёт — по силлабусам 2026–2027, официальные оценки смотри в LMS.</div>`;
+    <div class="note">Нужны для проверки риска FX / ретейка и цены ретейка: вес предмета смотри в Curriculum на du.astanait.edu.kz.</div>`);
+  h += accordion("syl-" + gui.sub, "О курсе" + (sy.credits ? " (" + sy.credits + " кр.)" : ""), `<div class="title">${esc(sy.title)}</div>
+    <div class="sub" style="margin-top:4px">${sy.final ? `Итог = ${sy.weights[0] * 100}% 1-я аттестация + ${sy.weights[1] * 100}% 2-я + ${sy.weights[2] * 100}% финал` : `Итог = ${sy.weights[0] * 100}% Midterm + ${sy.weights[1] * 100}% Endterm`}</div>
+    ${sy.note ? `<div class="note">${esc(sy.note)}</div>` : ""}<ul class="facts">${sy.facts.map(f => `<li>${esc(f)}</li>`).join("")}</ul>`);
+  h += `<div class="note" style="margin:10px 6px">Баллы сохраняются на сервере. Расчёт — по силлабусам 2026–2027, официальные оценки смотри в LMS.</div>`;
   el.innerHTML = h;
+  gPaint(gActive(gui.sub, sc), sc);
 }
 function gOnInput(inp) {
   if (!state.grades) state.grades = {};
@@ -732,7 +891,7 @@ function gOnInput(inp) {
     v = Math.min(Math.max(v, 0), max); sc[k] = Math.round(v * 1000) / 1000;
     if (nums.length === 1 && v !== nums[0]) inp.value = v;
   }
-  $("gr-out").innerHTML = gResultHtml(gActive(gui.sub, sc), sc);
+  gPaint(gActive(gui.sub, sc), sc);
   clearTimeout(gSaveTimer);
   const code = gui.sub, snap = Object.assign({}, sc);
   gSaveTimer = setTimeout(async () => {
@@ -802,8 +961,8 @@ function gRisk(code, sc) {
 function fmtInt(x) { return String(Math.round(x)); }
 function gRiskHtml(code, sc) {
   const a = gRisk(code, sc);
-  if (a.status === "none") return `<div class="note" style="margin:0 0 10px">⚪ Риск FX / ретейка: внеси баллы (и по желанию кредиты и посещаемость) — скажу, хватает ли на допуск и финал.</div>`;
-  let h = `<div class="${a.status === "ok" ? "goodbox" : a.status === "warn" ? "warn soft" : "warn"}" style="margin:0 0 12px"><b>${RICON[a.status]} ${RLABEL[a.status]}</b>`;
+  if (a.status === "none") return "";
+  let h = `<div class="${a.status === "ok" ? "goodbox" : a.status === "warn" ? "warn soft" : "warn"}"><b>${RICON[a.status]} ${a.status === "ok" || a.status === "warn" ? RLABEL[a.status][0].toUpperCase() + RLABEL[a.status].slice(1) : "Риск: " + RLABEL[a.status]}</b>`;
   a.reasons.forEach(t => h += `<div>• ${esc(t)}</div>`);
   a.tips.forEach(t => h += `<div>ℹ️ ${esc(t)}</div>`);
   if (a.status === "retake") h += `<div>💸 Ретейк: ${a.retakeCost ? fmt2(a.credits) + " кр. × 20 000 = " + money(a.retakeCost) : "укажи кредиты предмета — посчитаю цену (1 кр. = 20 000 ₸)"}</div>`;
@@ -834,35 +993,36 @@ function gScholar() {
 }
 function gScholarHtml() {
   const tiers = gScholar();
-  let h = `<div class="sub" style="font-weight:600;margin-top:12px">🎓 Стипендия (по итогам сессии)</div>`;
+  let h = `<h2>Стипендия</h2>`;
   tiers.forEach(t => {
-    h += `<div class="partrow"><span>${TICON[t.status]} ${esc(t.label)}</span><span>${TLABEL[t.status]}</span></div><div class="sub" style="font-size:12px;margin:0 0 4px 24px">${esc(t.rule)} — от ${t.need} баллов в каждом предмете</div>`;
+    let body = `<div class="sub">${esc(t.rule)} — от ${t.need} баллов в каждом предмете (по итогам сессии)</div>`;
     t.rows.forEach(r => {
       const nm = esc(r.s.emoji + " " + r.s.name);
-      if (r.status === "lost") h += `<div class="sub" style="font-size:12px;margin:0 0 2px 24px">• ${nm}: максимум ${fmtInt(r.t.best)} — меньше ${t.need}</div>`;
-      else if (r.status === "risk") h += `<div class="sub" style="font-size:12px;margin:0 0 2px 24px">• ${nm}: сейчас ${fmtInt(r.t.cur)}, в текущем темпе выйдет ${fmtInt(r.t.pace)} — нужно ${t.need}</div>`;
-      else if (r.status === "unknown") h += `<div class="sub" style="font-size:12px;margin:0 0 2px 24px">• ${nm}: нет баллов</div>`;
+      if (r.status === "lost") body += `<div class="note">${nm}: максимум ${fmtInt(r.t.best)} — меньше ${t.need}</div>`;
+      else if (r.status === "risk") body += `<div class="note">${nm}: сейчас ${fmtInt(r.t.cur)}, в текущем темпе выйдет ${fmtInt(r.t.pace)} — нужно ${t.need}</div>`;
+      else if (r.status === "unknown") body += `<div class="note">${nm}: нет баллов</div>`;
     });
+    h += accordion("sch-" + t.key, esc(t.label), body, false, `<span class="val">${TICON[t.status]} ${TLABEL[t.status]}</span>`);
   });
   const hi = tiers[1].status;
-  h += `<div class="note" style="margin-top:8px">🏅 Президентская: только A и A- за весь период обучения плюс достижения (олимпиады, конференции, общественная работа) — ${hi === "lost" ? "по оценкам этой сессии условие «только A и A-» уже не выполнить" : hi === "secure" ? "оценки сессии подходят" : "пока по оценкам сессии есть шанс"}; остальное приложение проверить не может.</div>`;
+  h += accordion("sch-pres", "Президентская", `<div class="sub">Только A и A- за весь период обучения плюс достижения (олимпиады, конференции, общественная работа) — ${hi === "lost" ? "по оценкам этой сессии условие «только A и A-» уже не выполнить" : hi === "secure" ? "оценки сессии подходят" : "пока по оценкам сессии есть шанс"}; остальное приложение проверить не может.</div>`, false, `<span class="val">🏅</span>`);
   return h;
 }
 function gpaRiskHtml() {
   const rows = state.subjects.filter(s => GR.syllabi[s.code]).map(s => ({ s, a: gRisk(s.code, (state.grades && state.grades[s.code]) || {}) }));
   if (!rows.length) return "";
-  let retake = 0, fxN = 0, unknown = false, worst = 0;
-  rows.forEach(({ a }) => { worst = Math.max(worst, RSEV[a.status]); if (a.status === "retake") { if (a.retakeCost) retake += a.retakeCost; else unknown = true; } if (a.status === "fx") fxN++; });
-  let h = `<h2>Риски и стипендия</h2><div class="card">` + rows.map(({ s, a }) =>
-    `<div class="partrow"><span>${RICON[a.status]} ${esc(s.emoji)} ${esc(s.name)}</span><span>${RLABEL[a.status]}</span></div>` +
-    (RSEV[a.status] ? `<div class="sub" style="font-size:12px;margin:0 0 6px 24px">${esc(a.reasons[0] || "")}</div>` : "")).join("");
+  let retake = 0, fxN = 0, unknown = false;
+  rows.forEach(({ a }) => { if (a.status === "retake") { if (a.retakeCost) retake += a.retakeCost; else unknown = true; } if (a.status === "fx") fxN++; });
+  const cls = { none: "", ok: "okp", warn: "warnp", fx: "warnp", retake: "bad" };
+  let h = `<h2 style="margin-top:8px">Риски по предметам</h2><div class="card" style="padding:5px 14px">` + rows.map(({ s, a }) =>
+    `<div class="riskrow"><div class="tile" style="--h:${hue(s.code)}">${esc(s.emoji)}</div><div class="grow"><div class="title">${esc(s.name)}</div>` +
+    (RSEV[a.status] ? `<div class="sub">${esc(a.reasons[0] || "")}</div>` : "") + `</div><span class="pill ${cls[a.status]}">${RLABEL[a.status]}</span></div>`).join("") + `</div>`;
   const costs = [];
   if (retake) costs.push("ретейк " + money(retake));
   if (fxN) costs.push("FX " + money(fxN * RK.fx));
-  if (costs.length) h += `<div class="warn" style="margin-top:10px">💸 Если ничего не изменится: ${costs.join(" + ")}${unknown ? " (цена ретейка части предметов неизвестна)" : ""}</div>`;
-  h += gScholarHtml();
-  h += `<div class="note">Расчёт по введённым баллам и правилам гайда (посещаемость > 70%, RegMid и RegEnd > 25%, RegTerm > 50%, финал > 50%) — это не официальный статус. Кредиты и посещаемость вносятся в карточке предмета.</div></div>`;
-  return h;
+  if (costs.length) h += `<div class="warn" style="margin:0 0 8px">💸 Если ничего не изменится: ${costs.join(" + ")}${unknown ? " (цена ретейка части предметов неизвестна)" : ""}</div>`;
+  h += accordion("risk-rules", "По каким правилам считаю", `<div class="sub">Расчёт по введённым баллам и правилам гайда (посещаемость > 70%, RegMid и RegEnd > 25%, RegTerm > 50%, финал > 50%) — это не официальный статус. Кредиты и посещаемость вносятся в карточке предмета.</div>`);
+  return h + gScholarHtml();
 }
 
 /* ---------- GPA tools (same maths as gpa.py) ---------- */
@@ -964,24 +1124,24 @@ function gpaRowsHtml() {
       <button class="x" data-act="gpadel" data-i="${i}" aria-label="Убрать">✕</button></div>`).join("");
 }
 function gpaHtml() {
-  let h = `<div id="gp-risk">${gpaRiskHtml()}</div><div class="card" style="margin-top:12px"><div class="title">🔄 Конвертер GPA</div>
-    <input data-gp="conv" inputmode="text" autocomplete="off" placeholder="Балл 0–100 или буква" style="margin-top:8px" value="${esc(gpaS.conv)}">
-    <div id="gp-conv" class="gp-res">${gpaConvHtml()}</div></div>`;
-  h += `<h2>Семестровый GPA</h2><div class="card"><div class="note" style="margin:0">GPA = Σ(GPA × кредиты) / Σ кредиты. Оценка — баллы 0–100 или буква.</div>
+  let h = `<div id="gp-risk">${gpaRiskHtml()}</div><h2>Калькуляторы</h2>`;
+  h += accordion("gp-sem", "Семестровый GPA", `<div class="sub">GPA = Σ(GPA × кредиты) / Σ кредиты. Оценка — баллы 0–100 или буква.</div>
     <div id="gp-rows">${gpaRowsHtml()}</div>
     <div class="gp-btns"><button class="chipbtn" data-act="gpaadd">+ Предмет</button><button class="chipbtn" data-act="gpafill">📥 Из моих предметов</button><button class="chipbtn danger" data-act="gpaclear">Очистить</button></div>
-    <div id="gp-sem" class="gp-res">${gpaSemHtml()}</div></div>`;
-  h += `<h2>Кумулятивный GPA</h2><div class="card"><div class="two">
+    <div id="gp-sem" class="gp-res">${gpaSemHtml()}</div>`, true);
+  h += accordion("gp-cum", "Кумулятивный GPA", `<div class="two">
     <div><label style="margin-top:0">Текущий GPA</label><input data-gp="prevG" inputmode="decimal" autocomplete="off" placeholder="3.45" value="${esc(gpaS.prevG)}"></div>
     <div><label style="margin-top:0">Кредитов набрано</label><input data-gp="prevC" inputmode="decimal" autocomplete="off" placeholder="60" value="${esc(gpaS.prevC)}"></div></div>
-    <div id="gp-cum" class="gp-res">${gpaCumHtml()}</div></div>`;
-  h += `<h2>Посещаемость</h2><div class="card"><div class="two">
+    <div id="gp-cum" class="gp-res">${gpaCumHtml()}</div>`);
+  h += accordion("gp-conv", "Конвертер балл ↔ буква", `<input data-gp="conv" inputmode="text" autocomplete="off" placeholder="Балл 0–100 или буква" value="${esc(gpaS.conv)}">
+    <div id="gp-conv" class="gp-res">${gpaConvHtml()}</div>`);
+  h += accordion("gp-att", "Сколько можно пропустить", `<div class="two">
     <div><label style="margin-top:0">Всего занятий</label><input data-gp="attT" inputmode="numeric" autocomplete="off" placeholder="30" value="${esc(gpaS.attT)}"></div>
     <div><label style="margin-top:0">Пропущено</label><input data-gp="attM" inputmode="numeric" autocomplete="off" placeholder="5" value="${esc(gpaS.attM)}"></div></div>
-    <div id="gp-att" class="gp-res">${gpaAttHtml()}</div></div>`;
-  h += `<details class="card" style="margin-top:12px"><summary>📊 Шкала оценок</summary><table class="gp-scale"><tr><th>Баллы</th><th>Буква</th><th>GPA</th><th>Оценка</th></tr>` +
-    GR.gpa.map(r => `<tr><td>${gpaRange(r)}</td><td><b>${esc(r.letter)}</b></td><td>${gp2(r.gpa)}</td><td>${esc(r.trad)}</td></tr>`).join("") + `</table></details>`;
-  h += `<div class="note" style="margin:6px 4px">Данные хранятся только на этом устройстве. Расчёт ориентировочный — официальные оценки смотри в LMS.</div>`;
+    <div id="gp-att" class="gp-res">${gpaAttHtml()}</div>`);
+  h += accordion("gp-scale", "Шкала оценок", `<table class="gp-scale"><tr><th>Баллы</th><th>Буква</th><th>GPA</th><th>Оценка</th></tr>` +
+    GR.gpa.map(r => `<tr><td>${gpaRange(r)}</td><td><b>${esc(r.letter)}</b></td><td>${gp2(r.gpa)}</td><td>${esc(r.trad)}</td></tr>`).join("") + `</table>`);
+  h += `<div class="note" style="margin:10px 6px">Данные калькуляторов хранятся только на этом устройстве. Расчёт ориентировочный — официальные оценки смотри в LMS.</div>`;
   return h;
 }
 function gpaRefresh() {
@@ -1010,9 +1170,121 @@ document.addEventListener("input", (ev) => {
   gpaSave(); gpaRefresh();
 });
 
+function heroHtml(lessons, off) {
+  const now = state.now, endOf = (l) => l.break_after ? l.break_after.from : "";
+  if (off || !lessons.length) {
+    return `<div class="hero"><span class="when">Свободный день</span>
+      <div class="what">Сегодня пар нет 🎉</div>${off ? `<div class="where">${esc(off)}</div>` : ""}</div>`;
+  }
+  const cur = lessons.find(l => l.time <= now && endOf(l) && now < endOf(l));
+  const next = lessons.find(l => l.time > now);
+  const last = lessons[lessons.length - 1];
+  // у последней пары нет перерыва после неё, поэтому время окончания неизвестно
+  const lastRunning = !cur && !next && !endOf(last) && mins(now) - mins(last.time) < 120;
+  const l = cur || next || (lastRunning ? last : null);
+  let when = "Пары закончились", what = "На сегодня всё", where = `<span>Было пар: <b>${lessons.length}</b></span>`;
+  if (l) {
+    when = cur ? "Идёт сейчас, до конца " + span(mins(endOf(l)) - mins(now))
+      : next ? "Следующая пара через " + span(mins(l.time) - mins(now)) : "Последняя пара дня";
+    what = esc(l.subject_name);
+    where = `<span><b>${esc(l.time)}${endOf(l) ? "–" + esc(endOf(l)) : ""}</b></span><span>каб. <b>${esc(l.room)}</b></span>${l.room_info ? `<span>${esc(l.room_info)}</span>` : ""}`;
+  }
+  const ribbon = lessons.map(x => {
+    let fill = 0;
+    if (x === cur) fill = Math.round((mins(now) - mins(x.time)) / (mins(endOf(x)) - mins(x.time)) * 100);
+    else if (x.time <= now && !(lastRunning && x === last)) fill = 100;
+    return `<div class="${x === l ? "cur" : ""}"><i><u style="width:${fill}%"></u></i>${esc(x.time)}</div>`;
+  }).join("");
+  return `<div class="hero"><span class="when">${when}</span><div class="what">${what}</div><div class="where">${where}</div><div class="ribbon">${ribbon}</div></div>`;
+}
+
+function acLines(iso) {
+  const found = acPeriods(iso), holiday = state.academic.holidays[iso], lines = [];
+  if (holiday) lines.push("🎉 Праздник: " + holiday);
+  if (acOff(iso) && !(found[0] && found[0].kind === "break")) lines.push("🔴 Выходной");
+  else if (found[0] && !holiday) {
+    const study = found.find(p => p.kind === "study");
+    const week = study ? ", " + (Math.floor(Math.round((parseDate(iso) - parseDate(study.start)) / 86400000) / 7) + 1) + "-я неделя" : "";
+    lines.push(AC_ICONS[found[0].kind] + " " + found[0].title + week);
+  }
+  if (found.some(p => p.kind === "summer")) lines.push("☀️ Идёт летний семестр");
+  return lines;
+}
+
+function holidayRow(d) {
+  return `<div class="info"><div class="tile" style="--h:355">🎉</div><div class="grow">${esc(state.academic.holidays[d])}<div class="sub">${d.slice(8)}.${d.slice(5, 7)}.${d.slice(0, 4)}</div></div></div>`;
+}
+
+function schedSeg(on) {
+  return `<div class="seg"><button class="${on === "week" ? "on" : ""}" data-act="tab" data-v="week">Неделя</button>
+    <button class="${on === "cal" ? "on" : ""}" data-act="tab" data-v="cal">Календарь</button></div>`;
+}
+
+function bdayCard(b, canDel) {
+  return `<div class="card"><div class="row"><div class="datebox"><b>${b.day}</b><span>${MONTHS_GEN[b.month - 1].slice(0, 3)}</span></div>
+    <div class="grow"><div class="title">${esc(b.name)}</div><div style="margin-top:4px">${bdayPill(b)}</div></div>
+    ${canDel && b.can_delete ? `<button class="iconbtn danger" data-act="delbday" data-id="${b.id}" aria-label="Удалить">${TRASH}</button>` : ""}</div></div>`;
+}
+
+function gPaint(sy, sc) {
+  const r = gcalc(sy, sc);
+  const C = 2 * Math.PI * 50, val = Math.max(0, Math.min(r.cur, 100));
+  const letter = r.all ? gletter(r.cur, sy) : r.pace === null ? "—" : gletter(r.pace * 100, sy);
+  $("gr-out").innerHTML = `<div class="score">
+      <div class="ring"><svg viewBox="0 0 116 116"><circle class="bg" cx="58" cy="58" r="50"/><circle class="fg" cx="58" cy="58" r="50" stroke-dasharray="${val / 100 * C} ${C}" ${val ? "" : 'style="opacity:0"'}/></svg>
+        <div><b>${fmt2(r.cur)}</b><span>из 100</span></div></div>
+      <div class="grow"><div class="sub">${r.all ? "Итоговая оценка" : "Прогноз в том же темпе"}</div>
+        <div class="gr-big">${letter}</div>
+        <div class="sub">${r.all || r.pace === null ? (r.pace === null ? "внеси первые баллы" : "всё оценено") : "около " + fmt(r.pace * 100) + " баллов"}</div></div></div>
+    <div class="gr-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="box"><span class="sub">Максимум</span><b>${fmt2(r.best)}</b></div>
+      <div class="box"><span class="sub">Потеряно</span><b>${fmt(100 - r.best)}</b></div>
+      <div class="box"><span class="sub">Осталось</span><b>${fmt(r.remCp)}</b></div>
+    </div>`;
+  $("gr-mini").innerHTML = `<span>Набрано <b>${fmt2(r.cur)}</b> / 100</span><span>${r.all ? "Итог" : "Прогноз"}: <b>${letter}</b></span>`;
+  $("gr-alerts").innerHTML = gRiskHtml(gui.sub, sc) +
+    gwarnings(sy, r, sc).map(([t, m]) => `<div class="warn ${t === "soft" ? "soft" : ""}">⚠️ ${esc(m)}</div>`).join("");
+  let parts = "";
+  r.atts.forEach((a, i) => {
+    const el = $("gr-att-" + i);
+    if (el) el.textContent = fmt(a.total) + " / 100";
+    parts += `<div style="margin-top:10px"><div class="partrow"><b>${esc(sy.atts[i].name)}</b><b>${fmt(a.total)} / 100</b></div>
+      <div class="sub">в курс идёт ${fmt(a.contrib)} из ${fmt(sy.weights[i] * 100)}</div>`;
+    if (sy.atts[i].reg.length) parts += `<div class="partrow"><span>РегМид (работы до экзамена)</span><span>${fmt(a.reg.earned)} / ${fmt(a.reg.max)}${a.reg.gmax ? ", " + fmt(a.reg.earned / a.reg.gmax * 100) + "%" : ""}</span></div>`;
+    parts += `<div class="partrow"><span>Мид / Энд (экзамен)</span><span>${fmt(a.exam.earned)} / ${fmt(a.exam.max)}${a.exam.gmax ? ", " + fmt(a.exam.earned / a.exam.gmax * 100) + "%" : ""}</span></div></div>`;
+  });
+  if (sy.final) parts += `<div class="partrow" style="margin-top:10px"><b>Финал (вклад в курс)</b><b>${isNum(sc.final) ? fmt(sc.final / sy.final.outof * r.cpFinal) : "—"} / ${fmt(r.cpFinal)}</b></div>`;
+  $("gr-parts").innerHTML = parts;
+  $("gr-need").innerHTML = gtargetText(sy, r, gui.target);
+}
+
+function navMark(tab) {
+  const nav = tab === "cal" ? "week" : tab;
+  document.querySelectorAll("#nav button[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === nav));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + tab));
+}
+
+function quickAdd() {
+  const item = (act, icon, title, sub) => `<button data-act="${act}"${act === "newtask" && ui.tab === "cal" && ui.calDay ? ` data-date="${ui.calDay}"` : ""}><div class="tile">${icon}</div><span><b>${title}</b><small>${sub}</small></span></button>`;
+  openSheet(`<h3>Что добавить?</h3><div class="quick">` +
+    (state.can_edit ? item("newtask", "📚", "Задание", "Домашка со сроком сдачи") : "") +
+    (state.can_schedule ? item("newlesson", "🗓", "Пару", "В расписание недели") : "") +
+    item("newrem", "⏰", "Напоминание", "Придёт в чат с ботом") +
+    item("newbday", "🎂", "День рождения", "Чтобы никого не забыть") +
+    `</div><div class="btns"><button class="btn ghost" data-act="closesheet">Отмена</button></div>`);
+}
+
 const VIEWS = { today: renderToday, tasks: renderTasks, cal: renderCal, week: renderWeek, grades: renderGrades, more: renderMore };
 const dirty = new Set(Object.keys(VIEWS));
-function renderView(tab) { if (dirty.has(tab)) { dirty.delete(tab); VIEWS[tab](); } }
+function renderView(tab) {
+  if (!dirty.has(tab)) return;
+  dirty.delete(tab);
+  // горизонтальные ленты не прыгают в начало после перерисовки
+  const view = $("v-" + tab), strip = view.querySelector(".chips"), x = strip ? strip.scrollLeft : 0;
+  VIEWS[tab]();
+  const fresh = view.querySelector(".chips");
+  if (fresh) fresh.scrollLeft = x;
+}
 
 function renderVacation() {
   let el = $("vacation");
@@ -1021,39 +1293,32 @@ function renderVacation() {
   el.style.display = v ? "" : "none";
   if (v) el.textContent = "🏖 Каникулы: бот не присылает уведомления" + (v.end ? " до " + parseDate(v.end).getDate() + " " + MONTHS_GEN[parseDate(v.end).getMonth()] : "") + ".";
 }
-const TAB_TITLES = { tasks: "Задания", cal: "Календарь", week: "Расписание", grades: "Баллы", more: "Ещё" };
+const TAB_TITLES = { tasks: "Задания", cal: "Календарь", week: "Расписание", grades: "Баллы", more: "Меню" };
 function renderHeader() {
   const home = ui.tab === "today", name = state && state.user.first_name;
   $("hello").textContent = home ? (name ? "Привет, " + name + "!" : "Привет!") : TAB_TITLES[ui.tab];
   $("date").style.display = home ? "" : "none";
-  $("progress").style.display = home || ui.tab === "tasks" ? "" : "none";
-}
-function scrollToToday() {
-  const el = document.querySelector("#v-week h2.today");
-  window.scrollTo(0, el ? el.getBoundingClientRect().top + window.scrollY - 12 : 0);
+  $("menubtn").classList.toggle("on", ui.tab === "more");
 }
 function setTab(tab) {
+  if (tab === "more" && ui.tab !== "more") ui.back = ui.tab;
   ui.tab = tab;
-  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
-  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + tab));
-  if (state) { renderHeader(); renderView(tab); $("fab").classList.toggle("show", state.can_edit && (tab === "today" || tab === "tasks")); }
-  if (tab === "week") scrollToToday(); else window.scrollTo(0, 0);
+  navMark(tab);
+  if (state) { renderHeader(); renderView(tab); }
+  window.scrollTo(0, 0);
 }
 function render() {
   const d = parseDate(state.today);
   $("date").textContent = WEEKDAYS[state.weekday] + ", " + d.getDate() + " " + MONTHS_GEN[d.getMonth()];
   if (!ui.calY) { ui.calY = d.getFullYear(); ui.calM = d.getMonth(); ui.calDay = state.today; }
   renderHeader();
-  renderProgress();
   renderVacation();
   Object.keys(VIEWS).forEach(k => dirty.add(k));
   renderView(ui.tab);
-  $("fab").classList.toggle("show", state.can_edit && (ui.tab === "today" || ui.tab === "tasks"));
 }
 
 function showFatal(msg) {
   ["v-tasks", "v-cal", "v-week", "v-grades", "v-more"].forEach(id => $(id).innerHTML = "");
-  $("progress").innerHTML = ""; $("fab").classList.remove("show");
   $("v-today").innerHTML = `<div class="card empty">${esc(msg)}</div>`;
 }
 
@@ -1131,10 +1396,12 @@ function lessonForm() {
 function remForm() {
   const now = new Date(), pad = n => String(n).padStart(2, "0");
   const today = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+  const nx = new Date(now.getTime() + 3600000);  // ближайший ровный час, в 23:xx это уже завтра
+  const nextDay = nx.getFullYear() + "-" + pad(nx.getMonth() + 1) + "-" + pad(nx.getDate());
   openSheet(`<h3>Новое напоминание</h3>
     <label>О чём напомнить</label><input id="r-text" maxlength="300" placeholder="Например: сдать отчёт по ICT">
     <label>Как часто</label><select id="r-repeat"><option value="once">Один раз</option><option value="daily">Каждый день</option><option value="weekly">Каждую неделю</option></select>
-    <div id="r-datebox"><label>Дата</label><input id="r-date" type="date" value="${today}" min="${today}"></div>
+    <div id="r-datebox"><label>Дата</label><input id="r-date" type="date" value="${nextDay}" min="${today}"></div>
     <div id="r-wdbox" style="display:none"><label>День недели</label><select id="r-wd">${WEEKDAYS.map((n, i) => `<option value="${i}" ${i === state.weekday ? "selected" : ""}>${n}</option>`).join("")}</select></div>
     <label>Время</label><input id="r-time" type="time" value="${pad((now.getHours() + 1) % 24)}:00">
     <div class="btns"><button class="btn" id="r-save">Добавить</button><button class="btn ghost" data-act="closesheet">Отмена</button></div>`);
@@ -1194,8 +1461,10 @@ function findTask(id) { return state.tasks.concat(state.done_tasks).find(t => t.
 
 /* ---------- events ---------- */
 document.addEventListener("click", async (ev) => {
-  const nav = ev.target.closest("#nav button");
+  const nav = ev.target.closest("#nav button[data-tab]");
   if (nav) {
+    if (nav.dataset.tab === "week") { ui.wday = null; ui.editWeek = false; if (state) dirty.add("week"); }
+    try { tg.HapticFeedback.selectionChanged(); } catch (e) {}
     setTab(nav.dataset.tab); return;
   }
   if (ev.target === $("overlay")) { closeSheet(); return; }
@@ -1203,10 +1472,17 @@ document.addEventListener("click", async (ev) => {
   if (!el || !state) return;
   const id = Number(el.dataset.id);
   switch (el.dataset.act) {
+    case "menu": setTab(ui.tab === "more" ? ui.back : "more"); break;
+    case "tab": setTab(el.dataset.v); break;
+    case "section": { setTab("more"); const s = $(el.dataset.v); if (s) window.scrollTo(0, s.getBoundingClientRect().top + window.scrollY - 12); break; }
+    case "quickadd": quickAdd(); break;
+    case "donetab": ui.showDone = el.dataset.v === "1"; render(); break;
+    case "wday": ui.wday = Number(el.dataset.v); render(); break;
+    case "editweek": ui.editWeek = !ui.editWeek; render(); break;
+    case "openlesson": ui.openLesson = el.dataset.v; render(); break;
     case "done": toggleDone(id, true); break;
     case "undo": toggleDone(id, false); break;
     case "toggle": ui.open = ui.open === id ? null : id; render(); break;
-    case "toggledone": ui.showDone = !ui.showDone; render(); break;
     case "filter": ui.filter = el.dataset.v; render(); break;
     case "edit": { const t = findTask(id); if (t) taskForm(t); break; }
     case "del": confirmDo("Удалить задание у всех? Это нельзя отменить.", () => act("/api/task/delete", { task_id: id }, "Удалено")); break;
@@ -1224,7 +1500,8 @@ document.addEventListener("click", async (ev) => {
     case "attedit": attForm(el.dataset.v); break;
     case "toggleyear": ui.showYear = !ui.showYear; render(); break;
     case "gmode": if (!gui.mode) gui.mode = {}; gui.mode[gui.sub] = el.dataset.v; dirty.add("grades"); renderView("grades"); break;
-    case "syllabus": gui.view = "subjects"; gui.sub = el.dataset.v; gui.openSyl = true; dirty.add("grades"); setTab("grades"); gui.openSyl = false; break;
+    case "syllabus": { gui.view = "subjects"; gui.sub = el.dataset.v; ui.acc["syl-" + gui.sub] = true; dirty.add("grades"); setTab("grades");
+      const s = document.querySelector('#v-grades details[data-k="syl-' + gui.sub + '"]'); if (s) s.scrollIntoView({ block: "center" }); break; }
     case "gsub": gui.sub = el.dataset.v; dirty.add("grades"); renderView("grades"); break;
     case "gview": gui.view = el.dataset.v; dirty.add("grades"); renderView("grades"); window.scrollTo(0, 0); break;
     case "gpaadd": if (gpaS.rows.length < 20) { gpaS.rows.push({ n: "", s: "", c: "" }); gpaSave(); $("gp-rows").innerHTML = gpaRowsHtml(); gpaRefresh(); } break;
@@ -1240,10 +1517,20 @@ try {
   const want = new URLSearchParams(location.search).get("tab");
   if (want === "grades" || want === "gpa") {
     ui.tab = "grades"; if (want === "gpa") gui.view = "gpa";
-    document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.tab === "grades"));
-    document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "v-grades"));
+    navMark("grades");
   }
 } catch (e) {}
+document.addEventListener("toggle", (ev) => {
+  const k = ev.target.dataset && ev.target.dataset.k;
+  if (k) ui.acc[k] = ev.target.open;
+}, true);
+document.addEventListener("focusin", (ev) => {
+  if (ev.target.matches("input, textarea")) document.body.classList.add("typing");
+});
+document.addEventListener("focusout", () => document.body.classList.remove("typing"));
+document.addEventListener("keydown", (ev) => {
+  if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches('[role="button"][data-act]')) { ev.preventDefault(); ev.target.click(); }
+});
 boot();
 });
 </script>
