@@ -518,6 +518,8 @@ def init_db(target_url: str = None):
         conn.execute("ALTER TABLE tasks ADD COLUMN description_html INTEGER NOT NULL DEFAULT 0")
     if "deadline_notified" not in existing_cols:
         conn.execute("ALTER TABLE tasks ADD COLUMN deadline_notified INTEGER NOT NULL DEFAULT 0")
+    if "deadline_sent" not in existing_cols:
+        conn.execute("ALTER TABLE tasks ADD COLUMN deadline_sent TEXT NOT NULL DEFAULT ''")
     # One-time migration: fold each task's old single attachment_file_id
     # (from before multiple attachments were supported) into the new
     # task_attachments table, so nothing already saved gets lost. Guarded by
@@ -867,6 +869,8 @@ def update_task_field(task_id: int, field: str, value):
         raise ValueError(f"Not an editable task field: {field}")
     conn = db()
     conn.execute(f"UPDATE tasks SET {field} = ? WHERE id = ?", (value, task_id))
+    if field in ("due_date", "due_time"):  # a moved deadline gets its reminders again (also from /edittask)
+        conn.execute("UPDATE tasks SET deadline_notified = 0, deadline_sent = '' WHERE id = ?", (task_id,))
     conn.commit()
     conn.close()
 
@@ -932,9 +936,13 @@ def clear_task_attachments(task_id: int):
     conn.close()
 
 
-def mark_task_deadline_notified(task_id: int):
+def mark_task_deadline_steps(task_id: int, steps_text: str, finished: bool):
+    """Remember which reminder steps were handled; `finished` once the last one was."""
     conn = db()
-    conn.execute("UPDATE tasks SET deadline_notified = 1 WHERE id = ?", (task_id,))
+    conn.execute(
+        "UPDATE tasks SET deadline_sent = ?, deadline_notified = ? WHERE id = ?",
+        (steps_text, 1 if finished else 0, task_id),
+    )
     conn.commit()
     conn.close()
 
@@ -1099,10 +1107,10 @@ def set_lms_link(uid: str, task_id: int, signature: str):
 
 
 def reset_task_deadline_notified(task_id: int):
-    """Called when a task's due date/time is changed, so the 1-hour heads-up
+    """Called when a task's due date/time is changed, so the reminders
     can fire again for the new deadline."""
     conn = db()
-    conn.execute("UPDATE tasks SET deadline_notified = 0 WHERE id = ?", (task_id,))
+    conn.execute("UPDATE tasks SET deadline_notified = 0, deadline_sent = '' WHERE id = ?", (task_id,))
     conn.commit()
     conn.close()
 

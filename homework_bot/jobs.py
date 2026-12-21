@@ -10,9 +10,10 @@ from telegram import InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.constants import ParseMode
 from telegram.ext import ContextTypes
 
-from . import academic, attendance, audience, vacation
+from . import academic, attendance, audience, deadlines, vacation
 from .config import DATABASE_URL_BACKUP2, DATABASE_URL_BACKUP3, SHARED_TASKS_ID, logger
 from .constants import SUBJECT_NAME, WEEKDAY_NAMES_FULL_RU
+from .handlers.deadlines import reminder_keyboard
 from .handlers.weather import morning_weather_text
 from .lms_sync import sync_all_feeds
 from .lms_edx import sync_all_edx
@@ -38,7 +39,7 @@ from .db import (
     set_edx_cookie_result,
     set_lms_feed_result,
     mark_reminder_fired,
-    mark_task_deadline_notified,
+    mark_task_deadline_steps,
     mirror_active_db_to,
     pending_deadline_tasks,
     users_who_finished,
@@ -469,17 +470,12 @@ async def sync_edx_job(context: ContextTypes.DEFAULT_TYPE):
             set_edx_cookie_result(user_id, ok=False, error_notified=True)
 
 
-TASK_DEADLINE_LEAD_MINUTES = 60
-
-
 async def check_task_deadline_reminders(context: ContextTypes.DEFAULT_TYPE):
-    """Runs every minute: for every undone task that has an exact due_time
-    set, fires a one-off "1 hour left" heads-up to every chat the audience
-    setting allows (by default: people with a permission, in private) once its deadline comes within
-    TASK_DEADLINE_LEAD_MINUTES — using "<=" rather than "==" so a missed
-    exact minute (host spin-down, scheduler misfire) still catches it late
-    instead of silently skipping it, same reasoning as check_reminders.
-    deadline_notified guards against sending it more than once."""
+    """Runs every minute: for every undone task that has an exact due_time, sends a heads-up
+    a day, 12, 6, 3 and 1 hour before the deadline (see deadlines.py) to every chat the audience
+    setting allows and that has not switched it off. Steps that fall into the night wait until
+    morning; when several are due at once one message goes out. The handled steps are stored on
+    the task, so nothing is sent twice, and cleared when the deadline moves."""
     if vacation.silent():  # vacation mode: the bot stays quiet
         return
     now = now_kz()
@@ -490,25 +486,31 @@ async def check_task_deadline_reminders(context: ContextTypes.DEFAULT_TYPE):
         due_dt = task_due_datetime(row)
         if due_dt is None:
             continue
-        minutes_left = (due_dt - now).total_seconds() / 60
-        if not (0 <= minutes_left <= TASK_DEADLINE_LEAD_MINUTES):
+        sent = deadlines.parse_sent(row["deadline_sent"])
+        fresh, handled = deadlines.plan(due_dt, now, sent)
+        if not handled:
             continue
-        text = (
-            f"⏰ Через час дедлайн: [{SUBJECT_NAME[row['subject']]}] {row['title']} — "
-            f"{due_dt.strftime('%d.%m.%Y %H:%M')}"
-        )
-        finished = await asyncio.to_thread(users_who_finished, row["id"])
-        muted = await asyncio.to_thread(chats_with_flag_off, "deadlines")
-        for chat_id in await asyncio.to_thread(all_chat_ids):
-            if chat_id in muted or not audience.allowed(chat_id, "deadlines"):
-                continue
-            if chat_id in finished:
-                continue  # this person already marked it done — no need to nag
-            try:
-                await context.bot.send_message(chat_id=chat_id, **_topic(chat_id), text=text)
-            except Exception as e:
-                logger.warning("Could not send deadline reminder to chat %s: %s", chat_id, e)
-        await asyncio.to_thread(mark_task_deadline_notified, row["id"])
+        if fresh:
+            text = deadlines.message(SUBJECT_NAME[row["subject"]], row["title"], due_dt,
+                                     (due_dt - now).total_seconds() / 60)
+            finished = await asyncio.to_thread(users_who_finished, row["id"])
+            muted = await asyncio.to_thread(chats_with_flag_off, "deadlines")
+            for chat_id in await asyncio.to_thread(all_chat_ids):
+                if chat_id in muted or not audience.allowed(chat_id, "deadlines"):
+                    continue
+                if chat_id in finished:
+                    continue  # this person already marked it done — no need to nag
+                if not await asyncio.to_thread(deadlines.wants, chat_id, fresh):
+                    continue  # this person turned these steps off
+                try:
+                    await context.bot.send_message(
+                        chat_id=chat_id, **_topic(chat_id), text=text,
+                        reply_markup=reminder_keyboard() if chat_id > 0 else None,
+                    )
+                except Exception as e:
+                    logger.warning("Could not send deadline reminder to chat %s: %s", chat_id, e)
+        done = sent | set(handled)
+        await asyncio.to_thread(mark_task_deadline_steps, row["id"], deadlines.dump_sent(done), 60 in done)
 
 
 async def check_lesson_reminders(context: ContextTypes.DEFAULT_TYPE):

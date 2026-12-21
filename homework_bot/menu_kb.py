@@ -80,6 +80,7 @@ A_SEMESTER = "🆕 Новый семестр"
 # --- reminders / birthdays ----------------------------------------------------------------
 R_ADD = "➕ Новое напоминание"
 R_LIST = "📋 Мои напоминания"
+R_DEADLINES = "📌 Напоминания о дедлайнах"
 B_ADD = "🎂 Добавить день рождения"
 B_NEXT = "🎉 Ближайший день рождения"
 B_ALL = "📜 Все дни рождения"
@@ -108,7 +109,7 @@ _ROWS = {
     "more": [[M_ANON], [M_ANON_OFF, M_ANON_ON], [M_GROUP, M_MORNING], [M_ABILITIES, BACK]],
     "admin": [[A_USERS, A_PERMS], [A_VIEWSCH, A_LMSUSERS], [A_ACTIVITY, A_VACATION], [A_AUDIENCE, A_SEMESTER],
               [A_DB, A_BACKUP], [A_EXPORT, BACK]],
-    "reminders": [[R_ADD, R_LIST], [BACK]],
+    "reminders": [[R_ADD, R_LIST], [R_DEADLINES], [BACK]],
     "birthdays": [[B_ADD, B_NEXT], [B_ALL, B_IMPORT], [BACK]],
     "grades": [[G_FINAL, G_CALC], [G_CUM, G_CONV], [G_ATT, G_RISK], [G_SCALE, G_SYL], [G_HELP, BACK]],
 }
