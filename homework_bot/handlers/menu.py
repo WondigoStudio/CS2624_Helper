@@ -19,6 +19,7 @@ from .admin import (
 )
 from .anon import anon_cmd, anon_off_cmd, anon_on_cmd
 from .audience import audience_cmd
+from .deadlines import deadlines_cmd
 from .groupset import settings_cmd
 from .lms import lmsoff_cmd, lmssync_cmd
 from .lmscookie import lmscookiecourses_cmd, lmscookieoff_cmd, lmscookiesync_cmd
@@ -136,6 +137,7 @@ ACTIONS = {
     K.S_PHOTOS: roomphotos_cmd,
     K.S_COPY: copyschedule_cmd,
     K.R_LIST: reminders_cmd,
+    K.R_DEADLINES: deadlines_cmd,
     K.B_NEXT: nextbirthday_cmd,
     K.B_ALL: birthdays_cmd,
     K.G_FINAL: gpa_h.final_start,

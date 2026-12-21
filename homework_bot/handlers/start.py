@@ -57,6 +57,7 @@ def _sections(bot_username: str, admin: bool) -> list:
             "/all — все предстоящие",
             "/done — отметить выполненным (только у тебя)",
             "/edittask — изменить текст, срок или вложения",
+            "/deadlines — напоминания о дедлайнах: выбрать, за сколько напоминать, или отключить",
             "/delete — удалить",
             "/taskfile — вложения задания",
             "/lms — дедлайны из LMS сами попадают в список (проверка каждые 30 минут)",
@@ -96,7 +97,8 @@ def _sections(bot_username: str, admin: bool) -> list:
             f"В личке: расписание за {SCHEDULE_OFFSET_MINUTES} минут, а задания за {TASKS_OFFSET_MINUTES} минут "
             "до твоей первой пары.",
             f"Перед каждой парой — за {LESSON_REMINDER_MINUTES} минут.",
-            "Перед дедлайном, у которого есть время, — за час.",
+            "Перед дедлайном, у которого есть время: за сутки, 12, 6, 3 часа и час. Ночью не беспокою. "
+            "Настроить или отключить: /deadlines",
             "В праздники и каникулы расписание, напоминания о парах и опрос не приходят.",
             "/sethere — (админам группы) выбрать топик для рассылок",
         ]),
@@ -184,4 +186,3 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     chunks = _chunk_text(_plain_text(sections, private))
     for i, chunk in enumerate(chunks):
         await message.reply_text(chunk, reply_markup=keyboard if i == len(chunks) - 1 else None)
-
