@@ -42,6 +42,7 @@ from .config import (
 from .constants import ACTIONS
 from .db import init_db
 from .states import (
+    AN_CONFIRM, AN_GROUP, AN_LINK, AN_TEXT, AN_TOPIC,
     BDAY_DATE,
     BDAY_IMPORT,
     LMS_URL,
@@ -208,6 +209,7 @@ from .handlers.admin import (
 )
 from .handlers.syllabus import syllabus_callback, syllabus_cmd
 from .handlers.deadlines import deadlines_callback, deadlines_cmd
+from .handlers import announce as announce_h
 from .handlers.groupset import morning_off_cmd, morning_on_cmd, settings_callback, settings_cmd
 from .handlers.roles import roles_cmd, roles_off_cmd, roles_on_cmd, setrole_cmd, unrole_cmd
 from .handlers.anon import anon_callback, anon_cmd, anon_log_cmd, anon_off_cmd, anon_on_cmd, anon_text
@@ -440,6 +442,28 @@ def main():
         fallbacks=[CommandHandler("cancel", addbirthday_cancel)],
     )
 
+    announce_conv = ConversationHandler(
+        entry_points=[CommandHandler("announce", announce_h.announce_start),
+                      MessageHandler(menu_entry(K.M_ANNOUNCE), announce_h.announce_start)],
+        allow_reentry=True,
+        states={
+            AN_GROUP: [CallbackQueryHandler(announce_h.group_chosen, pattern="^an:g:")],
+            AN_TOPIC: [CallbackQueryHandler(announce_h.topic_chosen, pattern="^an:t:"),
+                       CallbackQueryHandler(announce_h.change_place, pattern="^an:chg$")],
+            AN_LINK: [MessageHandler(TEXT_INPUT, announce_h.link_typed),
+                      CallbackQueryHandler(announce_h.topics_back, pattern="^an:topics$")],
+            AN_TEXT: [MessageHandler(~filters.COMMAND & ~MENU_TEXT & filters.ChatType.PRIVATE, announce_h.text_received),
+                      CallbackQueryHandler(announce_h.change_place, pattern="^an:chg$")],
+            AN_CONFIRM: [CallbackQueryHandler(announce_h.option_toggled, pattern="^an:o:(pin|snd|call)$"),
+                         CallbackQueryHandler(announce_h.edit_text, pattern="^an:edit$"),
+                         CallbackQueryHandler(announce_h.change_place, pattern="^an:chg$"),
+                         CallbackQueryHandler(announce_h.go, pattern="^an:go$")],
+        },
+        fallbacks=[CallbackQueryHandler(announce_h.cancel_pressed, pattern="^an:x$"),
+                   CommandHandler("cancel", announce_h.cancel_cmd),
+                   CallbackQueryHandler(announce_h.stale_pressed, pattern="^an:")],
+    )
+
     lms_conv = ConversationHandler(
         entry_points=[CommandHandler("lms", lms_start), MessageHandler(menu_entry(K.T_LMS), lms_start)],
         allow_reentry=True,
@@ -492,6 +516,8 @@ def main():
     app.add_handler(CallbackQueryHandler(reminder_confirm_chosen, pattern="^remconfirm:"))
     # before the menu router: their menu buttons must reach the dialog first
     app.add_handler(lms_conv)
+    app.add_handler(announce_conv)
+    app.add_handler(CallbackQueryHandler(announce_h.stale_pressed, pattern="^an:"))  # buttons of a dialog that is over
     app.add_handler(lmscookie_conv)
     app.add_handler(addbirthday_conv)
     app.add_handler(importbirthdays_conv)
@@ -590,6 +616,8 @@ def main():
     # ----------------------------------------------------
     # Журнал действий: кто какую команду/кнопку нажал (до всех остальных обработчиков)
     app.add_handler(activity_handler(), group=-2)
+    # topics of forum groups and who joins or leaves (for /announce and the call)
+    app.add_handler(MessageHandler(filters.ChatType.GROUPS, announce_h.track_group_events), group=-3)
 
     # Автоматическое отслеживание ВСЕХ участников группы (для созыва)
     app.add_handler(

@@ -474,6 +474,17 @@ def init_db(target_url: str = None):
         )
         """
     )
+    # Topics of forum groups the bot has seen (the Bot API cannot list them): used by /announce
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS chat_topics (
+            chat_id BIGINT NOT NULL,
+            thread_id BIGINT NOT NULL,
+            name TEXT,
+            PRIMARY KEY (chat_id, thread_id)
+        )
+        """
+    )
     # Per-person "done" marks: the task list is shared, but whether YOU have
     # finished a task is yours alone. (tasks.done = 1 is the legacy global
     # flag from before this table existed — still honored, so old finished
@@ -1204,6 +1215,48 @@ def set_chat_thread(chat_id: int, thread_id):
     conn.close()
 
 
+def remember_topic(chat_id: int, thread_id: int, name=None):
+    """Remember a topic of a forum group. A real name is never overwritten by an empty one."""
+    conn = db()
+    if name:
+        conn.execute(
+            "INSERT INTO chat_topics (chat_id, thread_id, name) VALUES (?, ?, ?) "
+            "ON CONFLICT(chat_id, thread_id) DO UPDATE SET name = excluded.name",
+            (chat_id, thread_id, name),
+        )
+    else:
+        conn.execute(
+            "INSERT INTO chat_topics (chat_id, thread_id, name) VALUES (?, ?, NULL) "
+            "ON CONFLICT(chat_id, thread_id) DO NOTHING",
+            (chat_id, thread_id),
+        )
+    conn.commit()
+    conn.close()
+
+
+def list_topics(chat_id: int) -> list:
+    """[(thread_id, name or None)] of the topics the bot has seen in this group."""
+    conn = db()
+    rows = conn.execute("SELECT thread_id, name FROM chat_topics WHERE chat_id = ? ORDER BY thread_id", (chat_id,)).fetchall()
+    conn.close()
+    return [(r["thread_id"], r["name"]) for r in rows]
+
+
+def remove_group_member(chat_id: int, user_id: int):
+    conn = db()
+    conn.execute("DELETE FROM group_members WHERE chat_id = ? AND user_id = ?", (chat_id, user_id))
+    conn.commit()
+    conn.close()
+
+
+def list_group_members(chat_id: int) -> list:
+    """[(user_id, first_name)] of the people the bot has seen writing in this group."""
+    conn = db()
+    rows = conn.execute("SELECT user_id, first_name FROM group_members WHERE chat_id = ?", (chat_id,)).fetchall()
+    conn.close()
+    return [(r["user_id"], r["first_name"]) for r in rows]
+
+
 def list_known_users():
     def load():
         conn = db()
@@ -1534,7 +1587,7 @@ def delete_birthday(birthday_id: int):
 _MIRROR_TABLES = [
     "tasks", "task_attachments", "task_done", "lms_synced", "lms_feeds", "edx_cookies", "chats", "schedule", "room_photos", "actions",
     "schedule_allowed_users", "user_perms", "report_settings", "group_members", "report_chats",
-    "reminders", "birthdays", "chat_threads", "grades", "anon_messages", "anon_blocks", "anon_optout", "group_settings", "group_roles", "group_flags", "bot_settings", "chat_send",
+    "reminders", "birthdays", "chat_threads", "chat_topics", "grades", "anon_messages", "anon_blocks", "anon_optout", "group_settings", "group_roles", "group_flags", "bot_settings", "chat_send",
     "absences", "attendance_adjust", "attendance_polls",
 ]
 
@@ -1780,7 +1833,7 @@ def set_chat_ignored(chat_id: int, on: bool):
 
 
 _CHAT_TABLES = ["schedule", "room_photos", "group_members", "report_chats", "report_settings", "reminders",
-                "chat_threads", "group_settings", "group_flags", "group_roles", "chat_send", "chats"]
+                "chat_threads", "chat_topics", "group_settings", "group_flags", "group_roles", "chat_send", "chats"]
 
 
 def delete_chat(chat_id: int):

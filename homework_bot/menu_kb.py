@@ -62,6 +62,7 @@ M_ANON_OFF = "🔕 Не получать анонимки"
 M_ANON_ON = "🔔 Получать анонимки"
 M_GROUP = "⚙️ Настройки группы"
 M_MORNING = "🌅 Проверить рассылку"
+M_ANNOUNCE = "📢 Объявление в группу"
 M_ABILITIES = "💡 Что ещё умею"
 
 # --- admin (the handlers check the rights themselves) -----------------------------------------
@@ -98,7 +99,7 @@ G_HELP = "📖 Инструкция"
 G_RISK = "⚠️ Риски: FX и ретейк"
 
 # labels that open a ConversationHandler (they are its entry points, see main.py)
-CONVERSATION_LABELS = (T_ADD, T_EDIT, T_LMS, S_ADD, S_EDIT, S_PHOTO_ADD, L_EDX, R_ADD, B_ADD, B_IMPORT)
+CONVERSATION_LABELS = (M_ANNOUNCE, T_ADD, T_EDIT, T_LMS, S_ADD, S_EDIT, S_PHOTO_ADD, L_EDX, R_ADD, B_ADD, B_IMPORT)
 
 # the reply keyboards of every section
 _ROWS = {
@@ -106,9 +107,9 @@ _ROWS = {
     "tasks": [[T_ADD, T_TODAY], [T_WEEK, T_ALL], [T_DONE, T_EDIT], [T_DELETE, T_FILES], [T_LMS], [BACK]],
     "schedule": [[S_TODAY, S_WEEK], [S_DAY, S_ADD], [S_EDIT, S_DELETE], [S_PHOTOS, S_PHOTO_ADD], [S_COPY, BACK]],
     "lms": [[T_LMS, L_EDX], [L_SYNC, L_EDX_SYNC], [L_STATUS, L_COURSES], [L_OFF, L_EDX_OFF], [BACK]],
-    "more": [[M_ANON], [M_ANON_OFF, M_ANON_ON], [M_GROUP, M_MORNING], [M_ABILITIES, BACK]],
+    "more": [[M_ANON], [M_ANON_OFF, M_ANON_ON], [M_GROUP, M_MORNING], [M_ANNOUNCE, M_ABILITIES], [BACK]],
     "admin": [[A_USERS, A_PERMS], [A_VIEWSCH, A_LMSUSERS], [A_ACTIVITY, A_VACATION], [A_AUDIENCE, A_SEMESTER],
-              [A_DB, A_BACKUP], [A_EXPORT, BACK]],
+              [A_DB, A_BACKUP], [A_EXPORT, M_ANNOUNCE], [BACK]],
     "reminders": [[R_ADD, R_LIST], [R_DEADLINES], [BACK]],
     "birthdays": [[B_ADD, B_NEXT], [B_ALL, B_IMPORT], [BACK]],
     "grades": [[G_FINAL, G_CALC], [G_CUM, G_CONV], [G_ATT, G_RISK], [G_SCALE, G_SYL], [G_HELP, BACK]],

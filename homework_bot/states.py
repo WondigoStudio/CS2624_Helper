@@ -24,3 +24,5 @@ LMS_URL = 38
 # Conversation state for /lmscookie
 EDX_COOKIE = 39
 
+# Conversation states for /announce (an announcement to a group)
+AN_GROUP, AN_TOPIC, AN_LINK, AN_TEXT, AN_CONFIRM = range(40, 45)
