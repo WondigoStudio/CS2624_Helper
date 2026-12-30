@@ -1,14 +1,13 @@
 """Anonymous messages: to a person from the bot's database or to a group.
  
 Honest design: the recipient never sees who wrote; the sender is told up front
-that admins can see the author, and every message is written to the console. Safeguards: rate limit, confirmation before
+that admins can see the author, and every message is written to the console. Safeguards: confirmation before
 sending, report / block buttons for the recipient, opt-out, 30-day retention.
 """
  
 import html
 import logging
 import time
-from datetime import timedelta
  
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
@@ -17,16 +16,15 @@ from telegram.ext import ContextTypes
 from ..config import ADMIN_IDS
 from ..menu_kb import MENU_TEXT
 from ..db import (
-    anon_block, anon_count_since, anon_create, anon_get, anon_is_blocked, anon_is_optout,
+    anon_block, anon_create, anon_get, anon_is_blocked, anon_is_optout,
     anon_recent, anon_set_optout, anon_set_status, display_name, get_chat_thread, list_known_users, register_chat,
 )
 from ..permissions import is_admin
-from ..utils import _chunk_text, now_kz
+from ..utils import _chunk_text
  
 logger = logging.getLogger("anon")
  
 MAX_LEN = 500
-PER_HOUR = 5
 STATE_TTL = 600  # seconds the half-finished draft is remembered
 
 DISCLOSURE = (
@@ -34,7 +32,7 @@ DISCLOSURE = (
     "Получатель не увидит, кто написал. Автор раскрывается администраторам "
     "<b>только если на сообщение подали жалобу</b> (травля, угрозы, спам). "
     "Не пиши угроз и оскорблений.\n\n"
-    f"Лимит: {PER_HOUR} сообщений в час, до {MAX_LEN} символов, только текст."
+    f"До {MAX_LEN} символов, только текст."
 )
 
 
@@ -195,11 +193,6 @@ async def anon_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
  
 async def _deliver(query, context, st):
     uid = query.from_user.id
-    since = (now_kz() - timedelta(hours=1)).isoformat()
-    if anon_count_since(uid, since) >= PER_HOUR:
-        await query.edit_message_text(f"Лимит {PER_HOUR} анонимных сообщений в час, попробуй позже.")
-        context.user_data.pop("anon", None)
-        return
     kind, target, text = st["kind"], st["target"], st["text"]
     msg_id = anon_create(uid, target, kind, text)
     context.user_data.pop("anon", None)
