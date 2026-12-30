@@ -1,0 +1,5 @@
+youtube_cookies.txt
+*cookies*.txt
+__pycache__/
+*.db
+.env
