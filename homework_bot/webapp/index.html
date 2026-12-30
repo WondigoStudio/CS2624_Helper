@@ -185,6 +185,9 @@
   .legend i { width: 11px; height: 11px; border-radius: 4px; }
 
   /* ---------- меню ---------- */
+  .attbar { height: 6px; border-radius: 99px; background: var(--soft); overflow: hidden; margin-top: 7px; }
+  .attbar i { display: block; height: 100%; background: var(--ok); border-radius: 99px; }
+  .attbar.edge i, .attbar.bad i { background: var(--danger); }
   .left { text-align: center; min-width: 58px; flex: none; }
   .left b { display: block; font-size: 24px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
   .left span { font-size: 11px; color: var(--hint); }
@@ -499,7 +502,9 @@ function attendanceBlock() {
   h += a.subjects.map(s => `<div class="card" data-act="attedit" data-v="${esc(s.code)}" role="button" tabindex="0"><div class="row"><div class="tile" style="--h:${hue(s.code)}">${esc(s.emoji)}</div>
     <div class="grow"><div class="title">${esc(s.name)}</div>
     <div class="sub"><span class="nw">пропусков ${s.absent},</span> <span class="nw">опозданий ${s.late}</span></div>
-    <div class="sub">всего пар ${s.total}${s.attestation_stricter ? ", лимит " + s.attestation + "-й аттестации" : ""}</div>
+    <div class="sub">за триместр максимум <b>${s.allowed}</b> из ${s.total} пар</div>
+    <div class="attbar ${s.status}"><i style="width:${s.allowed ? Math.min(100, s.used / s.allowed * 100) : (s.used ? 100 : 0)}%"></i></div>
+    <div class="sub">использовано ${num(s.used)}${s.attestation_stricter ? " · сейчас строже " + s.attestation + "-я аттестация" : ""}</div>
     ${s.lates_per_absence ? `<div class="sub">${s.lates_per_absence} опоздания = 1 пропуск</div>` : ""}</div>
     <div class="left ${s.status}">${s.status === "bad" ? `<b>!</b><span>лимит превышен</span>` : `<b>${num(s.left)}</b><span>можно ещё</span>`}</div>
     <span class="chev">›</span></div></div>`).join("");

@@ -93,6 +93,9 @@ def report(user_id: int, today: date) -> dict:
             "name": SUBJECT_NAME.get(code, code),
             "emoji": SUBJECT_EMOJI.get(code, "📘"),
             "total": whole["total"],
+            "allowed": whole["allowed"],          # the most one may miss in the whole trimester
+            "used": whole["missed"],              # what is already spent (a lateness may count as a part)
+            "limit_pct": whole["limit_pct"],
             "absent": whole["absent"],
             "late": whole["late"],
             "lates_per_absence": per,

@@ -2,7 +2,6 @@
 (a day, 12, 6, 3 hours, an hour). The same buttons sit under every reminder in a private chat.
 Callback data ("dl:"): menu | off | on | all | s:<minutes>"""
 
-import html
 
 from telegram import InlineKeyboardButton as Btn, InlineKeyboardMarkup, Update
 from telegram.constants import ParseMode
