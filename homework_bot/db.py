@@ -446,6 +446,10 @@ def init_db(target_url: str = None):
         )
         """
     )
+    # /pikachu: a personal read-only key for the desktop pet, only its SHA-256 (see pikachu.py)
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS pika_keys (user_id BIGINT PRIMARY KEY, key_hash TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL)"
+    )
     # Each person's own edX (learn.astanait.edu.kz) session cookie — a short-lived
     # substitute for logging in, used to read quiz deadlines off course pages.
     # One row per person; see lms_edx.py / handlers/lmscookie.py.
@@ -974,6 +978,43 @@ def get_lms_feed(user_id: int):
     row = conn.execute("SELECT * FROM lms_feeds WHERE user_id = ?", (user_id,)).fetchone()
     conn.close()
     return row
+
+
+def save_pika_key(user_id: int, key_hash: str):
+    conn = db()
+    conn.execute(
+        "INSERT INTO pika_keys (user_id, key_hash, created_at) VALUES (?, ?, ?) "
+        "ON CONFLICT(user_id) DO UPDATE SET key_hash = excluded.key_hash, created_at = excluded.created_at",
+        (user_id, key_hash, now_kz().isoformat()),
+    )
+    conn.commit()
+    conn.close()
+
+
+def _pika_keys() -> dict:
+    """{key hash: user id}, cached: the pet asks every half an hour."""
+    def load():
+        conn = db()
+        rows = conn.execute("SELECT user_id, key_hash FROM pika_keys").fetchall()
+        conn.close()
+        return {r["key_hash"]: r["user_id"] for r in rows}
+    return cached_read("pika_keys", ("pika_keys",), load)
+
+
+def find_pika_user(key_hash: str):
+    return _pika_keys().get(key_hash)
+
+
+def has_pika_key(user_id: int) -> bool:
+    return user_id in _pika_keys().values()
+
+
+def delete_pika_key(user_id: int) -> bool:
+    conn = db()
+    cur = conn.execute("DELETE FROM pika_keys WHERE user_id = ?", (user_id,))
+    conn.commit()
+    conn.close()
+    return bool(cur.rowcount)
 
 
 def list_lms_feeds():
@@ -1585,7 +1626,7 @@ def delete_birthday(birthday_id: int):
 # into the first backup, once a night into the second) — never run this
 # against SQLite or against DATABASE_URL itself as the target.
 _MIRROR_TABLES = [
-    "tasks", "task_attachments", "task_done", "lms_synced", "lms_feeds", "edx_cookies", "chats", "schedule", "room_photos", "actions",
+    "tasks", "task_attachments", "task_done", "lms_synced", "lms_feeds", "edx_cookies", "pika_keys", "chats", "schedule", "room_photos", "actions",
     "schedule_allowed_users", "user_perms", "report_settings", "group_members", "report_chats",
     "reminders", "birthdays", "chat_threads", "chat_topics", "grades", "anon_messages", "anon_blocks", "anon_optout", "group_settings", "group_roles", "group_flags", "bot_settings", "chat_send",
     "absences", "attendance_adjust", "attendance_polls",
