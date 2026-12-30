@@ -94,6 +94,7 @@ from .handlers.gpa import gpa_callback, gpa_text, risk_cmd
 from .handlers.menu import gpa_reset_handler, gpa_section_cmd, hide_menu, menu_cmd, menu_handler
 from .handlers.weather import weather_cmd
 from .handlers.lms import lms_cancel, lms_file_received, lms_start, lms_url_typed, lmsoff_cmd, lmssync_cmd
+from .handlers.pikachu import pikachu_cmd, pikachu_off_cmd
 from .handlers.lmscookie import (
     lmscookie_cancel,
     lmscookie_start,
@@ -568,6 +569,8 @@ def main():
     app.add_handler(CommandHandler("newsemester", newsemester_cmd))
     app.add_handler(CallbackQueryHandler(newsemester_callback, pattern="^nsem:"))
     app.add_handler(CommandHandler("lmsoff", lmsoff_cmd))
+    app.add_handler(CommandHandler("pikachu", pikachu_cmd))
+    app.add_handler(CommandHandler("pikachu_off", pikachu_off_cmd))
     app.add_handler(CommandHandler("lmssync", lmssync_cmd))
     app.add_handler(CommandHandler("lmscookieoff", lmscookieoff_cmd))
     app.add_handler(CommandHandler("lmscookiesync", lmscookiesync_cmd))

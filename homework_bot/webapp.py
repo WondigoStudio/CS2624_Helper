@@ -34,7 +34,7 @@ from .ai_format import STRUCTURE_MIN_LENGTH, _sanitize_telegram_html, _structure
 from .config import BOT_TOKEN, GROQ_API_KEY, SHARED_TASKS_ID, logger, requests
 from .constants import ACTIVE_SUBJECT_CODES, SUBJECT_EMOJI, SUBJECT_NAME, SUBJECTS
 from . import risk as risk_mod
-from . import academic, attendance, vacation
+from . import academic, attendance, pikachu, vacation
 from .gpa import scale_json as gpa_scale_json
 from .syllabi import SCALE, SYLLABI, valid_scores
 from .db import (
@@ -665,7 +665,9 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         # "/" doubles as Render's health check, so it must always answer 200.
         path = self.path.split("?", 1)[0]
-        if path in ("/", "/index.html"):
+        if path == pikachu.PATH:
+            self._pikachu()
+        elif path in ("/", "/index.html"):
             try:
                 page = _index_page()
             except OSError:
@@ -680,6 +682,18 @@ class _Handler(BaseHTTPRequestHandler):
                 self._send(200, page["raw"], "text/html; charset=utf-8", extra=headers, compress=False)
         else:
             self._send(200, b"ok", "text/plain")
+
+    def _pikachu(self):
+        """The desktop pet's feed: a personal key instead of Telegram's initData, read-only."""
+        try:
+            user_id = pikachu.user_by_header(self.headers.get("Authorization", ""))
+            if user_id is None:
+                self._json(401, {"error": "unauthorized"})
+            else:
+                self._json(200, pikachu.feed(user_id))
+        except Exception as e:
+            logger.warning("Pikachu feed error: %s", e)
+            self._json(500, {"error": "server_error"})
 
     do_HEAD = do_GET
 
